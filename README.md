@@ -112,7 +112,7 @@ More commands are in [SPEC §15.6](SPEC.md#156-everyday-commands). The app icon 
 
 - **Notarized download:** Developer ID signing and notarization may follow at a later stage, if the project finds enough users; the DMG then opens without the step above.
 - **Status line bridge:** Live limits after every message in an active Claude Code session, through Claude Code's documented status line ([T-6.2](SPEC.md#176-phase-6-optional-and-release-m5)).
-- **More coding agents:** The provider framework is in place; Codex CLI is the next candidate ([ADR-037](llm-wiki/decisions/0037-no-second-provider-for-v1.md)).
+- **More coding agents:** The provider framework is in place; Claude Code and Codex use it today.
 
 ## How this repository works
 

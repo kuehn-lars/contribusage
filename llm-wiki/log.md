@@ -461,3 +461,8 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] docs | Using Codex
 - Updated the build instructions, provider diagram and [[overview]] for [[modules/codex]]. Documented custom homes, observation age and the limits of local coverage.
+
+## [2026-12-19] feat | Codex alerts, plan and activity
+- [[modules/core]] alerts on dated observations only when they were made while the app watches, and carries an optional plan with the limits report (FR-50). [[modules/app]] shows the plan in the header, Copy and diagnostics.
+- [[modules/codex]] adds activity from the same reader, checked against cumulative counters and merged with the frozen history. NFR-2 and NFR-7 measured on 520 MB of generated rollouts.
+- SPEC §8.5 and FR-50 state the live-observation, plan and fork rules. T-7.2 ticked; T-7.3 waits for a VoiceOver pass.
