@@ -13,6 +13,10 @@ import Observation
         var limits: SourceState<LimitsReport>?
         var activity: SourceState<ActivityReport>?
         var id: ProviderID { descriptor.id }
+        /// FR-50: the plan of the shown limits.
+        var plan: String? { limits?.snapshot?.value.plan }
+        /// US-15: "Codex · Plus", in the group header and Copy.
+        var title: String { plan.map { "\(descriptor.displayName) · \($0)" } ?? descriptor.displayName }
         /// FR-38: the insights the group can show; the Popover tab decides whether it does (FR-44).
         var insights: Insights? {
             descriptor.capabilities.contains(.insights) ? limits?.snapshot?.value.insights : nil

@@ -55,6 +55,7 @@ extension Rollouts {
     #expect(report.provider == .codex)
     #expect(report.windows.map(\.kind) == [.session, .weekly])
     #expect(report.windows.map(\.usedPercent) == [25, 40])
+    #expect(report.plan == "Plus")
     #expect(report.windows.map { $0.resetsAt?.timeIntervalSince1970 } == [1_767_243_600, 1_767_830_400])
     #expect(report.observedAt?.timeIntervalSince1970 == 1_767_225_600)
     #expect(report.rawOutput == nil)
@@ -146,4 +147,29 @@ extension Rollouts {
     try tree.fixture("weekly-only").write(to: tree.sessions.appending(path: "rollout-other.jsonl"))
     await limits.rescan()
     #expect(await iterator.next() == initial)
+}
+
+/// FR-50: the plan is the selected observation's own, whatever its windows; an unverified marker shows nothing.
+@Test func planFollowsTheLatestObservation() async throws {
+    let tree = Rollouts()
+    defer { tree.remove() }
+    func line(_ minute: Int, _ plan: String, _ limit: String = "codex") -> String {
+        """
+        {"timestamp":"2026-01-01T00:0\(minute):00Z","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"\(limit)","plan_type":\(plan),"primary":{"window_minutes":10080,"used_percent":40,"resets_at":1767830400}}}}
+
+        """
+    }
+    var content = line(0, #""plus""#)
+    try tree.write(Data(content.utf8))
+    let limits = try #require(tree.provider.limits)
+    var iterator = limits.pushedUpdates().makeAsyncIterator()
+    #expect(await iterator.next()?.plan == "Plus")
+    for (minute, marker) in [#""someone@example.com""#, #""plus""#, "null", #""plus""#, "7"].enumerated() {
+        content += line(minute + 1, marker) + line(minute + 1, #""plus""#, "premium")
+        try tree.write(Data(content.utf8))
+        await limits.rescan()
+        let report = try #require(await iterator.next())
+        #expect(report.plan == (marker == #""plus""# ? "Plus" : nil), "\(marker)")
+        #expect(report.windows.map(\.usedPercent) == [40])
+    }
 }

@@ -30,15 +30,15 @@ private struct PolledProvider: UsageProvider, LimitsSource {
     func pushedUpdates() -> AsyncStream<LimitsReport> { AsyncStream { $0.finish() } }
 }
 
-private func report(_ id: ProviderID, percent: Double = 5, resetsAt: Date? = nil, observedAt: Date? = nil)
-    -> LimitsReport
-{
+private func report(
+    _ id: ProviderID, percent: Double = 5, resetsAt: Date? = nil, observedAt: Date? = nil, plan: String? = nil
+) -> LimitsReport {
     LimitsReport(
         provider: id,
         windows: [
             UsageWindow(label: "Week", kind: .weekly, usedPercent: percent, isBelowOne: false, resetsAt: resetsAt)
         ],
-        billingNote: nil, insights: nil, rawOutput: nil, observedAt: observedAt)
+        billingNote: nil, insights: nil, rawOutput: nil, observedAt: observedAt, plan: plan)
 }
 
 /// Records fetches and state updates.
@@ -708,4 +708,28 @@ func emptyPushDistinguishesMissingToolFromMissingSample(availability: ProviderAv
     try await run([report(a, percent: 92, resetsAt: reset + 18_000, observedAt: start + 1900)])
     #expect(
         sent.withLock { $0 }.dropFirst() == ["Local: Translated week has reset", "Local: Translated week at 90 %"])
+}
+
+/// FR-50: a new plan with unchanged windows shows, survives a relaunch and sends nothing.
+@Test func aPlanChangeShowsWithoutANotification() async throws {
+    let paths = AppPaths.temporary()
+    let source = LocalProvider()
+    let log = Log()
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50]) },
+        deliver: { _ in Issue.record("a plan change must not alert") })
+    let coordinator = coordinator([source], paths: paths, log: log, notifications: notes)
+    await coordinator.start()
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start - 10, plan: "Plus"))
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start + 10, plan: "Other"))
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start + 20))
+    for _ in 0..<200 where log.updates.count < 3 { try await Task.sleep(for: .milliseconds(10)) }
+    await coordinator.stop()
+    #expect(log.updates.map { $0.1.snapshot?.value.plan } == ["Plus", "Other", nil])
+}
+
+/// FR-50: a cached report from before the plan field still decodes.
+@Test func limitsReportDecodesWithoutAPlan() throws {
+    let json = #"{"provider":"codex","windows":[]}"#
+    #expect(try JSONDecoder().decode(LimitsReport.self, from: Data(json.utf8)).plan == nil)
 }

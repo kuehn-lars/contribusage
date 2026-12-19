@@ -11,7 +11,9 @@ struct ProviderGroup: View {
         let descriptor = group.descriptor
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(
-                title: descriptor.displayName, symbolName: descriptor.symbolName,
+                title: group.title,
+                spokenTitle: group.plan.map { String(localized: "\(descriptor.displayName), \($0) plan") },
+                symbolName: descriptor.symbolName,
                 fetchedAt: group.limits?.snapshot?.fetchedAt)
             ForEach(appState.layout.shownSections(of: group.id), id: \.self) { section in
                 switch section {

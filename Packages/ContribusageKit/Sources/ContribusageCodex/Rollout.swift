@@ -17,9 +17,11 @@ struct Rollout: Decodable {
 
     struct Quota: Decodable {
         let windows: [UsageWindow]
+        let plan: String?
         enum Key: String, CodingKey {
             case limitID = "limit_id"
             case primary, secondary
+            case planType = "plan_type"
         }
 
         init(from decoder: Decoder) throws {
@@ -34,6 +36,8 @@ struct Rollout: Decodable {
                 }
             }
             windows = found
+            // Only a verified marker becomes a name (SPEC §8.5.3), so no free text reaches the UI or diagnostics.
+            plan = (try? fields.decode(String.self, forKey: .planType)) == "plus" ? "Plus" : nil
         }
     }
 
@@ -74,12 +78,13 @@ struct Rollout: Decodable {
 
     var observation: LimitsReport? {
         guard type == "event_msg", payload.type == "token_count",
-            let windows = payload.rateLimits?.windows, !windows.isEmpty,
+            let quota = payload.rateLimits, !quota.windows.isEmpty,
             let date = try? Date(
                 timestamp, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: timestamp.contains(".")))
         else { return nil }
         return LimitsReport(
-            provider: .codex, windows: windows, billingNote: nil, insights: nil, rawOutput: nil, observedAt: date)
+            provider: .codex, windows: quota.windows, billingNote: nil, insights: nil, rawOutput: nil,
+            observedAt: date, plan: quota.plan)
     }
 }
 

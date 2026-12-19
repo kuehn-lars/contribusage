@@ -384,13 +384,19 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             await onUpdate(descriptor.id, state)
             return
         }
-        if let observed = report.observedAt, let previous = record.snapshot {
-            guard observed > previous.fetchedAt, report.windows != previous.value.windows else { return }
+        var alerts = true
+        if let observed = report.observedAt {
+            alerts = observed > watchedSince
+            if let previous = record.snapshot {
+                let sameQuota = report.windows == previous.value.windows
+                guard observed > previous.fetchedAt, !sameQuota || report.plan != previous.value.plan else { return }
+                alerts = alerts && !sameQuota  // FR-50: a new plan alone raises no notification.
+            }
         }
         let snapshot = Snapshot(value: report, fetchedAt: report.observedAt ?? time.now, origin: .push)
         record.snapshot = snapshot
         persist()
-        if report.observedAt.map({ $0 > watchedSince }) ?? true { await notify(report, descriptor) }
+        if alerts { await notify(report, descriptor) }
         record.state = .loaded(snapshot)
         await onUpdate(descriptor.id, .loaded(snapshot))
     }

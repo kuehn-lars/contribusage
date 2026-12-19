@@ -106,7 +106,7 @@ actor RolloutSource: LimitsSource {
                 guard let record = try? decoder.decode(Rollout.self, from: line),
                     let next = record.observation, let date = next.observedAt, date <= now
                 else { return }
-                if next.windows == candidate.windows {
+                if next.windows == candidate.windows, next.plan == candidate.plan {
                     if date > previous, date < (candidate.observedAt ?? .distantPast) { candidate = next }
                     lastDate = max(date, lastDate)
                 } else if date > lastDate {

@@ -122,13 +122,16 @@ struct ErrorLine: View {
 /// Symbol, title, an optional subtitle and the age of the section's data (SPEC §11.2).
 struct SectionHeader: View {
     let title: String
+    /// What VoiceOver reads when the title needs more words.
+    var spokenTitle: String?
     let symbolName: String
     var subtitle: String?
     let fetchedAt: Date?
 
     var body: some View {
         HStack {
-            Label(title, systemImage: symbolName).font(.headline).accessibilityAddTraits(.isHeader)
+            Label(title, systemImage: symbolName).font(.headline)
+                .accessibilityLabel(spokenTitle ?? title).accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(.secondary) }
             Spacer()
             if let fetchedAt { AgeText(fetchedAt: fetchedAt).font(.caption).foregroundStyle(.secondary) }
