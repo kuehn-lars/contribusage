@@ -9,10 +9,10 @@ extension ProviderID {
 public struct CodexProvider: UsageProvider {
     public let descriptor = ProviderDescriptor(
         id: .codex, displayName: "Codex", symbolName: "terminal", heatmapHue: .blue, capabilities: .limits,
-        tokenCategories: [], limitsPolicy: nil)
+        tokenCategories: [], limitsPolicy: nil, limitsStaleAfter: .seconds(1800), toolText: title)
     private let sessions: URL
     private let searchPath: String
-    public var limits: (any LimitsSource)? { nil }
+    public let limits: (any LimitsSource)?
     public var activity: (any ActivitySource)? { nil }
 
     public init(
@@ -23,6 +23,7 @@ public struct CodexProvider: UsageProvider {
         let custom = environment["CODEX_HOME"].flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }
         let base = home ?? custom ?? URL.homeDirectory.appending(path: ".codex")
         sessions = base.standardizedFileURL.appending(path: "sessions", directoryHint: .isDirectory)
+        limits = RolloutSource(sessions: sessions, fileEvents: fileEvents, fileReader: fileReader, time: time)
         self.searchPath = searchPath ?? (environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin"
     }
 

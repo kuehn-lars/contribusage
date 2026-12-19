@@ -17,6 +17,7 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[modules/app]]: SwiftUI shell; views and wiring only
 - [[modules/core]]: provider-neutral models, scheduler, persistence, support seams
 - [[modules/claude-code]]: the v1 provider; `/usage` probe, status line bridge, transcripts
+- [[modules/codex]]: local rollout metadata and push-only limits
 - [[modules/github]]: GraphQL client, token validation, contribution statistics
 - [[modules/test-support]]: fakes, `FakeProvider`, provider conformance suite
 

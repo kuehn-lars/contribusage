@@ -454,3 +454,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] feat | Local limits in the coordinator
 - [[modules/core]] preserves the source observation time across restart, tracks missing samples separately from absent tools, and reconciles enabled local sources on wake and manual refresh.
+
+## [2026-12-19] feat | Local Codex quota
+- Added [[modules/codex]] and extended [[modules/test-support]] to check push-only readers.
+- Bounded rollover reads and kept incomplete lines on disk in [[modules/core]].

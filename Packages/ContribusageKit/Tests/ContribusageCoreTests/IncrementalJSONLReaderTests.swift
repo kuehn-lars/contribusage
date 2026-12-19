@@ -120,3 +120,20 @@ private func mallocInUse() -> Int {
     malloc_zone_statistics(nil, &stats)
     return stats.size_in_use
 }
+
+@Test func boundedReadsSkipOversizedRecordsAndResumeAtCompleteLines() throws {
+    let url = temporaryFile()
+    defer { try? FileManager.default.removeItem(at: url) }
+    try Data("a\n123456\nb\n12".utf8).write(to: url)
+    var reader = IncrementalJSONLReader(fileReader: LiveFileReader(), maximumLineBytes: 3)
+    #expect(try read(&reader, url).lines == ["a", "b"])
+    try append("3\n1234", to: url)
+    #expect(try read(&reader, url).lines == ["123"])
+    try append("5\nok\n", to: url)
+    #expect(try read(&reader, url).lines == ["ok"])
+    try Data("new\n".utf8).write(to: url, options: .atomic)
+    var seen = ["old"]
+    _ = try reader.read(
+        url, onRescan: { seen.removeAll() }, lines: { seen.append(String(decoding: $0, as: UTF8.self)) })
+    #expect(seen == ["new"])
+}
