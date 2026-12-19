@@ -359,18 +359,19 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         }
         for provider in enabled where pushes[provider.descriptor.id] == nil {
             guard let source = provider.limits else { continue }
-            let descriptor = provider.descriptor
-            pushes[descriptor.id] = Task {
+            let watchedSince = time.now
+            pushes[provider.descriptor.id] = Task {
                 for await report in source.pushedUpdates() {
                     guard !Task.isCancelled else { break }
-                    await self.received(report, from: provider)
+                    await self.received(report, from: provider, watchedSince: watchedSince)
                 }
             }
         }
     }
 
-    /// A replayed observation cannot make cached data younger or roll it back.
-    private func received(_ report: LimitsReport, from provider: any UsageProvider) async {
+    /// A replayed observation cannot make cached data younger or roll it back, and one made before `watchedSince` is
+    /// history that never alerts (SPEC §8.5.4).
+    private func received(_ report: LimitsReport, from provider: any UsageProvider, watchedSince: Date) async {
         let descriptor = provider.descriptor
         let record = record(descriptor.id)
         if descriptor.limitsPolicy == nil && report.windows.isEmpty {
@@ -389,7 +390,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         let snapshot = Snapshot(value: report, fetchedAt: report.observedAt ?? time.now, origin: .push)
         record.snapshot = snapshot
         persist()
-        if report.observedAt == nil { await notify(report, descriptor) }
+        if report.observedAt.map({ $0 > watchedSince }) ?? true { await notify(report, descriptor) }
         record.state = .loaded(snapshot)
         await onUpdate(descriptor.id, .loaded(snapshot))
     }

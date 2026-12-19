@@ -567,7 +567,8 @@ private func isLoading(_ state: SourceState<LimitsReport>) -> Bool {
 private struct LocalProvider: UsageProvider, LimitsSource {
     let descriptor = ProviderDescriptor(
         id: a, displayName: "Local", symbolName: "terminal", heatmapHue: .blue, capabilities: .limits,
-        tokenCategories: [], limitsPolicy: nil, limitsStaleAfter: .seconds(1800))
+        tokenCategories: [], limitsPolicy: nil, limitsStaleAfter: .seconds(1800),
+        toolText: { _ in "Translated week" })
     var availability = ProviderAvailability.available(version: "1")
     let updates = AsyncStream.makeStream(of: LimitsReport.self)
     let rescans = OSAllocatedUnfairLock(initialState: 0)
@@ -655,4 +656,56 @@ func emptyPushDistinguishesMissingToolFromMissingSample(availability: ProviderAv
     await coordinator.update(ScheduleConditions(lastWake: start + 5))
     #expect(source.rescans.withLock { $0 } == 3)
     await coordinator.stop()
+}
+
+/// SPEC §8.5.4: only an observation made while the app watches can alert; FR-15 holds across a restart.
+@Test func datedPushesAlertOnlyOnLiveObservations() async throws {
+    let paths = AppPaths.temporary()
+    let time = FakeTimeSource(now: start)
+    let sent = OSAllocatedUnfairLock(initialState: [String]())
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50, 90], notifyOnReset: true) },
+        deliver: { notes in sent.withLock { $0 += notes.map(\.title) } })
+    let reset = start + 3600
+
+    /// Runs the app until it has shown the last of `reports`.
+    func run(_ reports: [LimitsReport]) async throws {
+        let source = LocalProvider()
+        let log = Log()
+        let coordinator = coordinator([source], paths: paths, time: time, log: log, notifications: notes)
+        await coordinator.start()
+        time.advance(by: .seconds(600))
+        for report in reports { source.updates.continuation.yield(report) }
+        for _ in 0..<200 where log.updates.last?.1.snapshot?.value != reports.last {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        await coordinator.stop()
+        #expect(log.updates.last?.1.snapshot?.value == reports.last)
+    }
+
+    // The initial scan, then a window that has already ended.
+    try await run([
+        report(a, percent: 95, resetsAt: reset, observedAt: start - 60),
+        report(a, percent: 99, resetsAt: start + 60, observedAt: start + 30),
+    ])
+    #expect(sent.withLock { $0 }.isEmpty)
+
+    // Live, then an older one and a replay, which change nothing.
+    let live = report(a, percent: 55, resetsAt: reset, observedAt: start + 700)
+    let late = report(a, percent: 95, resetsAt: reset, observedAt: start + 650)
+    let newest = report(a, percent: 56, resetsAt: reset, observedAt: start + 710)
+    try await run([live, late, live, newest])
+    #expect(sent.withLock { $0 } == ["Local: Translated week at 50 %"])
+
+    // Relaunched: the history stays silent, and so does the threshold already sent in this cycle.
+    try await run([
+        report(a, percent: 96, resetsAt: reset, observedAt: start + 1100),
+        report(a, percent: 57, resetsAt: reset, observedAt: start + 1300),
+    ])
+    #expect(sent.withLock { $0 }.count == 1)
+
+    // A later observation in the next cycle.
+    try await run([report(a, percent: 92, resetsAt: reset + 18_000, observedAt: start + 1900)])
+    #expect(
+        sent.withLock { $0 }.dropFirst() == ["Local: Translated week has reset", "Local: Translated week at 90 %"])
 }
