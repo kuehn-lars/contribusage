@@ -15,7 +15,8 @@ enum ProviderRegistration {
                 override: {
                     UserDefaults.standard.string(forKey: "provider.claude-code.pathOverride").map { URL(filePath: $0) }
                 }),
-            CodexProvider(fileEvents: FSEventsFileEvents(), fileReader: LiveFileReader(), time: time),
+            CodexProvider(
+                fileEvents: FSEventsFileEvents(), fileReader: LiveFileReader(), paths: .live, time: time),
         ]
         #if CONTRIBUSAGE_FAKE_PROVIDER
             return providers + [DebugFakeProvider()]  // debug only, US-11

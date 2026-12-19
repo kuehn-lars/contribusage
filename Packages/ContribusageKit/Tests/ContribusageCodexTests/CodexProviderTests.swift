@@ -4,17 +4,24 @@ import ContribusageTestSupport
 import Foundation
 import Testing
 
-private struct Rollouts {
+struct Rollouts {
     let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     let events = FakeFileEvents()
     let reader = FakeFileReader()
     let time = FakeTimeSource(now: Date(timeIntervalSince1970: 1_767_312_000))
+    let paths = AppPaths.temporary()
+    var calendar = Calendar.current
     var sessions: URL { home.appending(path: "sessions") }
 
     var provider: CodexProvider {
-        CodexProvider(fileEvents: events, fileReader: reader, time: time, home: home, searchPath: "")
+        CodexProvider(
+            fileEvents: events, fileReader: reader, paths: paths, time: time, calendar: calendar, home: home,
+            searchPath: "")
     }
-    func remove() { try? FileManager.default.removeItem(at: home) }
+    func remove() {
+        try? FileManager.default.removeItem(at: home)
+        try? FileManager.default.removeItem(at: paths.root.deletingLastPathComponent())
+    }
 }
 
 @Test func availabilityDoesNotRequireABinaryWithLocalRollouts() async throws {
@@ -109,12 +116,14 @@ extension Rollouts {
     #expect(await iterator.next()?.windows.map(\.kind) == [.session, .weekly])
 }
 
+/// SPEC §16.4 for both consumers of the shared reader.
 @Test func conformsWithoutPolling() async throws {
     let tree = Rollouts()
     defer { tree.remove() }
     try tree.write(tree.fixture("plus"))
     await ProviderConformance.check(
-        tree.provider, fileEvents: tree.events, fileReader: tree.reader, readRoots: [tree.sessions])
+        tree.provider, fileEvents: tree.events, fileReader: tree.reader,
+        readRoots: [tree.sessions, tree.paths.providerFolder(.codex)])
 }
 
 @Test func unknownDurationsAndMalformedSlotsAreIndependent() async throws {
