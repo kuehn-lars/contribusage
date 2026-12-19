@@ -480,3 +480,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] feat | App icon matches the mark
 - `App/AppIcon.icon` is the menu bar mark in graphite and orange; the indigo prompt and the spark are gone. [[decisions/0040-app-icon]] revised.
+
+## [2026-12-19] chore | Version 1.1
+- Version 1.1 (2) with Codex, plans, logos and the new icon. Merging to `main` publishes the release ([[decisions/0014-build-and-ci-foundation]]).
