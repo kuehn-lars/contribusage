@@ -1,7 +1,7 @@
 ---
 type: research
 status: answered
-updated: 2026-10-04
+updated: 2026-12-19
 tracks: [Packages/ContribusageKit/Sources/ContribusageClaudeCode/ClaudeCodeProvider.swift]
 tags: [research, claude-code, scheduling, energy]
 ---
@@ -29,3 +29,5 @@ Does a `/usage` probe consume plan quota, and what does probing every minute cos
 ## Outcome
 - No quota cost, so 1 min stays the minimum; the CPU per probe makes 5 min the default (NFR-5, §8.1.4, §8.1.5, §12, [[decisions/0039-one-minute-probe]] revised).
 - T-5.21 done; `probesEveryFiveMinutesAndAtMostEveryMinute` checks the policy.
+
+Since T-6.10 each probe is followed by `claude auth status`, about 0.07 s of CPU ([[research/r-6-claude-plan]]); the probe figures above exclude it.
