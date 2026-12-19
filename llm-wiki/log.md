@@ -1,6 +1,6 @@
 ---
 type: log
-updated: 2026-10-04
+updated: 2026-12-19
 ---
 # Log
 
@@ -444,3 +444,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 - Verified the two-window limits shape and token metadata through local rollouts, and cross-checked the limits shape with the official App Server.
 - Added the post-v1 provider draft, the proposed [[decisions/0041-codex-local-usage-metadata]] and research tasks for Pro and activity edge cases.
+
+## [2026-12-19] spec | T-7.1 Codex provider gate
+- Accepted [[decisions/0041-codex-local-usage-metadata]] and recorded the Plus comparison, activity rules and excluded inputs in [[research/r-7-8-codex-rollouts]].
+- Added field-only 0.179.0 fixtures with synthetic values before implementation.
