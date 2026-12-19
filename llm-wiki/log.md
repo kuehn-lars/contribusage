@@ -448,3 +448,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] spec | T-7.1 Codex provider gate
 - Accepted [[decisions/0041-codex-local-usage-metadata]] and recorded the Plus comparison, activity rules and excluded inputs in [[research/r-7-8-codex-rollouts]].
 - Added field-only 0.179.0 fixtures with synthetic values before implementation.
+
+## [2026-12-19] feat | Codex limits in the menu bar and popover
+- [[modules/app]] registers Codex and uses the observation age for push-only limits. Reset text and VoiceOver distinguish elapsed windows from unavailable reset times. The CI catalog check includes the provider.

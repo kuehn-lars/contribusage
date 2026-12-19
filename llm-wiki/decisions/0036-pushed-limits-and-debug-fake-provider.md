@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-19
 aliases: [ADR-036]
 tags: [core, scheduling, app, providers]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, App/DebugFakeProvider.swift, App/ProviderRegistration.swift]

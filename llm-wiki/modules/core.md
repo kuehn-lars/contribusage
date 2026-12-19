@@ -1,7 +1,7 @@
 ---
 type: module
 status: active
-updated: 2026-10-04
+updated: 2026-12-19
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore, Packages/ContribusageKit/Tests/ContribusageCoreTests, Packages/ContribusageKit/Package.swift]
 tags: [core, architecture]
 ---
