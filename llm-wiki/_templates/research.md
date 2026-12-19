@@ -12,7 +12,7 @@ tags: [research]
 ## Question
 
 ## Method
-_Commands, tool versions, sample size. Scrubbed: placeholders for paths, accounts and personal numbers (AGENTS.md, "What goes where")._
+_Commands, tool versions, sample size. Scrubbed: placeholders for paths, accounts and personal numbers (AGENTS.md, "Privacy")._
 
 ## Findings
 

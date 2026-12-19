@@ -1,7 +1,7 @@
 ---
 type: guide
 status: active
-updated: 2026-10-04
+updated: 2026-12-19
 tracks: [llm-wiki/tools/wiki.sh, llm-wiki/tools/test-wiki.sh, .claude/settings.json]
 tags: [tooling, wiki]
 ---
@@ -32,7 +32,7 @@ Other agents get no hooks: they follow `AGENTS.md` and run `lint` themselves.
 ## Lint findings
 | Finding | Fix |
 |---|---|
-| `no frontmatter`, `'updated:' must be a date`, `unknown type`, `status … is not one of` | Frontmatter must match the vault table in `AGENTS.md`. |
+| `no frontmatter`, `'updated:' must be a date`, `unknown type`, `status … is not one of` | Start from the page type's template in `_templates/`; `check_page` in `wiki.sh` defines the allowed values. |
 | `file name is not kebab-case` | Rename the file (Obsidian updates links). |
 | `not listed in index.md` | Add a line to `index.md`. |
 | `broken link`, `no heading … in` | Fix the link target or the heading. |
@@ -54,6 +54,6 @@ Other agents get no hooks: they follow `AGENTS.md` and run `lint` themselves.
 
 ## Reuse in another repository
 1. Copy `llm-wiki/tools/`, `llm-wiki/_templates/`, `llm-wiki/.obsidian/app.json`, `llm-wiki/sources/karpathy-llm-wiki.md`, `.claude/settings.json`, `CLAUDE.md`, and the llm-wiki lines of `.gitignore`.
-2. Copy `AGENTS.md`. Its sections "Every turn", "What goes where" and "The vault" are generic; rewrite the introduction, "Work", "Hard rules" and "Commands" for the new project.
+2. Copy `AGENTS.md`. Its "llm-wiki" section is generic; adapt the introduction, "Spec-driven development" and "Commands" to the new project.
 3. Write `index.md`, `log.md`, `overview.md` and `architecture/repo-map.md`, then one page per build target and an ADR for adopting the vault.
 4. Adapt the file names `test-wiki.sh` uses (for example `SPEC.md`), then run it and `wiki.sh lint` until both are clean.

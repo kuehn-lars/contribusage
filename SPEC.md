@@ -1746,7 +1746,7 @@ Expected parse (with `now` = 2026-09-27 20:00 UTC):
 
 ### Appendix B: Agent instructions
 
-Superseded by [`AGENTS.md`](AGENTS.md) at the repository root, which carries this appendix's workflow, hard rules and commands together with the llm-wiki protocol. `CLAUDE.md` imports it for Claude Code.
+Superseded by [`AGENTS.md`](AGENTS.md) at the repository root, which carries this appendix's workflow and commands together with the llm-wiki protocol; the hard rules are the principles in section 2. `CLAUDE.md` imports it for Claude Code.
 
 ### Appendix C: GitHub GraphQL
 
