@@ -117,7 +117,7 @@ cmd_new_session() {
 }
 
 # Per-page checks; each finding is one line starting with the page's name ($2).
-# The allowed values mirror the vault table in AGENTS.md; change both together.
+# The allowed type and status values are defined here; the templates in _templates/ use them.
 check_page() {
   local f="$1" rel="$2" upd type status want link target tracks p
   if [ "$(head -1 "$f")" != "---" ]; then

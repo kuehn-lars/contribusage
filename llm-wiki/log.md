@@ -435,3 +435,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-10-10] docs | README video slot
 - The README gets a placeholder under the screenshot for a showcase video, to be replaced with a GitHub user-attachments link in the web editor, and a caption crediting [brag](https://github.com/latent-spaces/brag).
 - Acknowledgements list brag for the video.
+
+## [2026-12-19] docs | Shorter AGENTS.md
+- `AGENTS.md` cut to spec-driven development, llm-wiki and commands. The hard rules stay in SPEC §2; `wiki.sh` defines the page types and statuses it checks.
+- References in SPEC Appendix B, [[guides/llm-wiki-tooling]], [[architecture/repo-map]] and the research template adjusted.
