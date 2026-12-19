@@ -129,6 +129,7 @@ contribusage is built spec-first, with coding agents, and everything they need l
 - [**ccusage**](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://github.com/ryoppippi) is the reference implementation for counting Claude Code's tokens from its transcripts. contribusage's daily totals were checked against `ccusage daily` and match within 1 %.
 - [**Claude Code**](https://code.claude.com) provides usage through its CLI and local transcripts, [**Codex**](https://developers.openai.com/codex) through its local session files.
 - Andrej Karpathy's [**LLM-wiki pattern**](llm-wiki/sources/karpathy-llm-wiki.md) shapes the project memory in `llm-wiki/`, kept in [**Obsidian**](https://obsidian.md).
+- The logo outlines in the app come from [**Simple Icons**](https://simpleicons.org) (Claude, CC0) and [**Lobe Icons**](https://github.com/lobehub/lobe-icons) (Codex, MIT, © LobeHub). The logos belong to Anthropic and OpenAI.
 - Apple's **Icon Composer** and **SF Symbols** give the app its icon and its interface symbols.
 - [**Shields.io**](https://shields.io) draws the badges above.
 - [**brag**](https://github.com/latent-spaces/brag) made the showcase video at the top.

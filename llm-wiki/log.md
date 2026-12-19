@@ -470,3 +470,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] feat | Claude Code's plan, README with Codex
 - [[modules/claude-code]] reads the plan's name from `claude auth status` ([[research/r-6-claude-plan]], SPEC §8.1.6). T-6.10 ticked, and T-7.3 after the VoiceOver pass.
 - README text and both screenshots show Claude Code and Codex. The screenshots are the real `PopoverView` with mock data, drawn by an uncommitted scratch app.
+
+## [2026-12-19] feat | Provider logos
+- [[modules/app]] shows the Claude and Codex logos in headers, Settings and the menu bar badge. [[decisions/0042-provider-logos]] records the decision and the vendors' terms. SPEC §2.3 amended, README screenshots redrawn with the logos.

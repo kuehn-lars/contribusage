@@ -110,7 +110,11 @@ private struct BlockRows: View {
         case .provider(let id):
             let descriptor = appState.group(id).descriptor
             return (
-                Label(descriptor.displayName, systemImage: descriptor.symbolName), "Off: turn it on in Providers.",
+                Label {
+                    Text(descriptor.displayName)
+                } icon: {
+                    descriptor.icon
+                }, "Off: turn it on in Providers.",
                 descriptor.capabilities
             )
         case .heatmap: return (Label("Heatmap", systemImage: "calendar"), "No source that is on is in the heatmap.", [])

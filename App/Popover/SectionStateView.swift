@@ -119,18 +119,27 @@ struct ErrorLine: View {
     }
 }
 
+extension ProviderDescriptor {
+    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042).
+    var icon: Image { NSImage(named: id.rawValue) == nil ? Image(systemName: symbolName) : Image(id.rawValue) }
+}
+
 /// Symbol, title, an optional subtitle and the age of the section's data (SPEC §11.2).
 struct SectionHeader: View {
     let title: String
     /// What VoiceOver reads when the title needs more words.
     var spokenTitle: String?
-    let symbolName: String
+    let icon: Image
     var subtitle: String?
     let fetchedAt: Date?
 
     var body: some View {
         HStack {
-            Label(title, systemImage: symbolName).font(.headline)
+            Label {
+                Text(title)
+            } icon: {
+                icon
+            }.font(.headline)
                 .accessibilityLabel(spokenTitle ?? title).accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(.secondary) }
             Spacer()

@@ -13,7 +13,7 @@ struct ProviderGroup: View {
             SectionHeader(
                 title: group.title,
                 spokenTitle: group.plan.map { String(localized: "\(descriptor.displayName), \($0) plan") },
-                symbolName: descriptor.symbolName,
+                icon: descriptor.icon,
                 fetchedAt: group.limits?.snapshot?.fetchedAt)
             ForEach(appState.layout.shownSections(of: group.id), id: \.self) { section in
                 switch section {

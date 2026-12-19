@@ -125,8 +125,8 @@ The app uses a personal access token that the user creates and pastes in (or imp
 ### 2.3 Naming and trademarks
 
 - The product name is **contribusage**, always written in lowercase in the UI and documentation.
-- The name, icon and bundle identifier must not contain "Claude", "Anthropic", "GitHub" or the name of any other integrated tool or vendor, and must not use their logos. The bundle identifier follows the pattern `dev.<yourname>.contribusage`.
-- Provider and service names appear only as plain descriptive text ("Claude Code", "GitHub"). Each provider gets a neutral SF Symbol in the UI, never a vendor logo.
+- The name, icon and bundle identifier must not contain "Claude", "Anthropic", "GitHub" or the name of any other integrated tool or vendor, and must not use their logos. The rule covers the product's own identity. The bundle identifier follows the pattern `dev.<yourname>.contribusage`.
+- Provider and service names appear only as plain descriptive text ("Claude Code", "GitHub"). In the app, a provider's logo may stand next to its name to identify the tool, unaltered in shape and never larger than the text around it (ADR-042). Every provider also declares a neutral SF Symbol, which shows when the app holds no logo for it.
 - Before any public release, check the availability of the name (App Store and web search, domain, trademark databases), tracked as Q-6.
 
 ### 2.4 Provider gate
@@ -906,7 +906,7 @@ public struct SchedulePolicy: Sendable, Equatable {
 public struct ProviderDescriptor: Sendable {
     public let id: ProviderID
     public let displayName: String              // "Claude Code"
-    public let symbolName: String               // neutral SF Symbol, never a vendor logo
+    public let symbolName: String               // neutral SF Symbol, shown when the app has no logo (2.3)
     public let heatmapHue: HeatmapHue           // its heatmap layer's color (FR-48, 11.4)
     public let capabilities: ProviderCapabilities
     public let tokenCategories: Set<TokenCategory>
@@ -1953,7 +1953,7 @@ Copy this into [section 8](#8-data-sources) for every new AI coding tool, after 
 |---|---|
 | **Provider ID** | `<lowercase-id>` (stable forever) |
 | **Display name** | <Tool name> |
-| **SF Symbol** | `<neutral symbol>` (never a vendor logo) |
+| **SF Symbol** | `<neutral symbol>`, the fallback for the logo (2.3) |
 | **Capabilities** | limits / activity / insights (only those that pass the gate) |
 | **Token categories** | subset of input, output, cacheWrite, cacheRead |
 | **Needs network for polling** | yes / no |
