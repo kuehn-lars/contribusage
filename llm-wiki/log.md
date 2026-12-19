@@ -473,3 +473,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] feat | Provider logos
 - [[modules/app]] shows the Claude and Codex logos in headers, Settings and the menu bar badge. [[decisions/0042-provider-logos]] records the decision and the vendors' terms. SPEC §2.3 amended, README screenshots redrawn with the logos.
+
+## [2026-12-19] docs | README redesign
+- Neutral README with a new header, four simpler images in light and dark, a download button and shorter text. [[guides/readme-design]] holds the rules and how to redraw the images.

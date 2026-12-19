@@ -76,6 +76,7 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[research/t-5-18-name-availability]]: T-5.18, "contribusage" is free in the App Stores, domains, registries, USPTO and TMview
 
 ## Guides
+- [[guides/readme-design]]: the README's look, its images and how to redraw and check them
 - [[guides/llm-wiki-tooling]]: `wiki.sh`, Claude Code hooks, lint findings, reuse in another repository
 
 ## Sources

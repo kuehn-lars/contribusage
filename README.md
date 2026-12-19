@@ -1,143 +1,163 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-dark.svg">
-    <img src="docs/assets/header.svg" alt="contribusage: your coding agent's limits and activity, one glance away" width="100%">
+    <img src="docs/assets/header.svg" alt="contribusage. Know your limits before your agents do." width="760">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/kuehn-lars/contribusage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kuehn-lars/contribusage/ci.yml?branch=main&style=plastic&label=CI" alt="CI"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-1d1d1f?style=plastic&logo=apple&logoColor=white" alt="macOS 14 or later">
-  <img src="https://img.shields.io/badge/Apple%20Silicon-arm64%20only-5a5ed0?style=plastic" alt="Apple Silicon, arm64 only">
-  <img src="https://img.shields.io/badge/Swift-6-F05138?style=plastic&logo=swift&logoColor=white" alt="Swift 6">
-  <img src="https://img.shields.io/badge/UI-SwiftUI-0a84ff?style=plastic" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/agent-Claude%20Code-ff9f1a?style=plastic" alt="Supports Claude Code">
-  <img src="https://img.shields.io/badge/agent-Codex-008080?style=plastic" alt="Supports Codex">
-  <img src="https://img.shields.io/badge/telemetry-none-34c759?style=plastic" alt="No telemetry">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5a5ed0?style=plastic" alt="MIT License"></a>
-  <a href="https://github.com/kuehn-lars/contribusage/releases"><img src="https://img.shields.io/github/v/release/kuehn-lars/contribusage?include_prereleases&style=plastic&color=8e8e93" alt="Latest release"></a>
+  Claude Code and Codex usage in your Mac's menu bar, next to your GitHub contributions.
 </p>
 
 <p align="center">
-  <b>contribusage</b> is a native macOS menu bar app that shows how much of your Claude Code and Codex plans is left,<br>
-  what your coding agents did on this Mac, and your GitHub contributions, without ever touching your credentials.
+  <a href="https://github.com/kuehn-lars/contribusage/releases/latest"><img src="docs/assets/download.svg" alt="Download for Mac" height="46"></a>
+</p>
+
+<p align="center">
+  <sub>Free and open source. For Apple silicon Macs with macOS 14 or later.</sub>
+</p>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/popover-dark.png">
+    <img src="docs/assets/popover.png" alt="The contribusage popover below its menu bar label. Claude Code on the Max plan: session 23 percent, week 61 percent. Codex on the Plus plan: 5 hours 38 percent, week 52 percent. Below them a heatmap of both agents and GitHub." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  Your plans' limits, with the time each one resets. Notifications warn you at the thresholds you choose.
+</p>
+
+<br>
+
+<h3 align="center">What they did today</h3>
+
+<p align="center">
+  Requests, sessions and tokens, counted on your Mac from the files your agents already write.
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png">
-    <img src="docs/assets/screenshot.png" alt="The contribusage popover under its menu bar label: for Claude Code and Codex the plan, session and weekly limits, today's tokens and requests and the last seven days, then a heatmap that combines both agents' activity with GitHub contributions" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/activity-dark.png">
+    <img src="docs/assets/activity.png" alt="Two activity cards. Claude Code today: 668 requests, 8 sessions, 5.3 million tokens. Codex today: 112 requests, 3 sessions, 1.8 million tokens. Each with a bar chart of the last seven days." width="100%">
   </picture>
 </p>
 
-https://github.com/user-attachments/assets/165a451c-b7fc-475a-a722-0c8e4cffb3e1
+<br>
 
-<p align="center"><sub>Video made with <a href="https://github.com/latent-spaces/brag">brag</a>.</sub></p>
-
-## Highlights
-
-- **Claude Code and Codex.** Each agent has its own group with its plan, limits and activity. Use one or both, in the order you like.
-- **Limits.** Every usage window an agent reports, such as the current session and the current week, with its percentage and the time it resets. Bars turn orange at 70 % and red at 90 %.
-- **Activity.** Requests, sessions and tokens for today and the last seven days, from local Claude Code and Codex sessions. Claude Code also supplies insights through `/usage`.
-- **Combined heatmap.** Each agent's daily activity and your GitHub contribution calendar in one grid, combined or stacked, with today's count and your streak.
-- **Menu bar label.** Seven drawn styles, each in color or monochrome, and your choice of window: session, week, the highest one, or GitHub today.
-- **Notifications.** Alerts at the thresholds you pick, and another one when a window resets.
-- **Privacy.** No credentials read, no vendor backend called, no analytics. The only server the app itself talks to is `api.github.com`.
-- **Native.** Swift 6 and SwiftUI, arm64 only. Probing Claude Code every minute, the release build uses about 0.08 % CPU and 23 MB of memory (measured in [R-1](llm-wiki/research/r-1-probe-cost.md)).
+<h3 align="center">Half a year in one grid</h3>
 
 <p align="center">
-  <img src="docs/assets/menu-bar-styles.png" alt="The seven menu bar label styles, prompt, rings, ring, line, heatmap, shared heatmap and text, on a light and a dark menu bar" width="100%">
+  Each agent has its own color, and your GitHub contributions join them.
 </p>
 
-## How it works
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/heatmap-dark.png">
+    <img src="docs/assets/heatmap.png" alt="A heatmap of the last 26 weeks with Claude Code in orange, Codex in blue and GitHub in green" width="100%">
+  </picture>
+</p>
 
-contribusage uses official interfaces and files your tools write on this Mac.
+<br>
 
-| Data | Source | How often |
-|---|---|---|
-| Claude Code limits | `claude -p "/usage"`, the official CLI with your own login, run in an empty folder | Every 5 minutes by default, down to every minute |
-| Claude Code plan | `claude auth status`, from which the app keeps only the plan's name | With the limits |
-| Claude Code activity | Claude Code's transcript files under `~/.claude/projects`, counted locally | As the files change |
-| Codex plan, limits and activity | Usage metadata in `rollout-*.jsonl` files under `~/.codex/sessions/` | As the files change |
-| Contributions | GitHub's GraphQL API, with a read-only token you paste in | Every 10 minutes to 6 hours |
+<h3 align="center">At home in the menu bar</h3>
 
-The windows you see are exactly the ones each tool reports for your plan. When a tool adds or drops a window, the app follows without an update.
+<p align="center">
+  Seven styles, in color or monochrome. Show the session, the week or whichever limit is highest.
+</p>
 
-### Codex
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/menu-bar-dark.png">
+    <img src="docs/assets/menu-bar.png" alt="The seven menu bar styles: prompt, rings, ring, line, heatmap, shared heatmap and text" width="100%">
+  </picture>
+</p>
 
-Enable Codex in **Settings → Providers**. Use Codex as usual to get a first local quota sample. The percentage reflects your account at the time shown. After 30 minutes the app marks it stale. Once a window resets, its value stays unknown until Codex writes another sample. Refresh rereads local files without starting a turn.
+<br>
 
-Activity counts sessions on this Mac. Archived, compressed and forked histories are excluded. If you use a custom home, launch contribusage with an absolute `CODEX_HOME` in its environment. A shell setting alone may be missing when Finder launches the app. The [verified format](llm-wiki/research/r-7-8-codex-rollouts.md) comes from Codex CLI 0.179.0 with Plus.
+## Private by design
 
-### Privacy and safety
+- **No credentials.** contribusage never reads your Claude Code or Codex login. It asks the official `claude` command, the way you would in Terminal, and reads the session files both tools keep on your Mac.
+- **No prompts.** It keeps counts, models and times from those files, never your messages.
+- **No tracking.** There is no analytics and no crash reporter. The app itself contacts only `api.github.com`, and only if you connect GitHub. That token stays in your Keychain.
 
-- **Your agents' credentials stay untouched.** The app never reads Codex credentials or contacts OpenAI. It never reads Claude Code's Keychain item or credential file and never calls `api.anthropic.com` or `claude.ai`. Instead of reading the OAuth token and calling an undocumented endpoint, it runs the `claude` binary the way you would in Terminal. The reasoning is in [SPEC §2.1](SPEC.md#21-why-principle-2-matters-claude-code).
-- **The GitHub token lives in your Keychain**, is never logged, and is never shown again after you connect.
-- **Transcripts are only counted.** From Claude Code's and Codex's session files the app decodes the fields it counts (timestamps, models, token counts) and never keeps prompt or message text.
-- **No telemetry, no cloud, no crash reporter.** Everything stays in `~/Library/Application Support/contribusage`.
-
-## Requirements
-
-- A Mac with Apple Silicon (M1 or later) on macOS 14 Sonoma or later
-- For agent usage, local Codex sessions or [Claude Code](https://code.claude.com) installed natively and logged in with a subscription
-- Optional: a GitHub personal access token with read-only access, for the contribution calendar
+[SPEC §2](SPEC.md#2-constitution-non-negotiable-principles) has the full rules and the reasons behind them.
 
 ## Install
 
-Download `contribusage-<version>.dmg` from the [latest release](https://github.com/kuehn-lars/contribusage/releases/latest), open it and drag contribusage to your Applications folder. To check that the DMG is the one CI built, see [Verify a download](SECURITY.md#verify-a-download).
+1. Download the DMG from the [latest release](https://github.com/kuehn-lars/contribusage/releases/latest) and drag contribusage to Applications.
+2. Run this once in Terminal, then open the app:
 
-> [!IMPORTANT]
-> contribusage is not signed with an Apple Developer ID or notarized, because the project has no Apple Developer account. On first launch macOS therefore refuses to open it and says it cannot verify the developer. This is expected. You get past it once with one of the two methods below.
->
-> **Recommended: Terminal (always works).** After moving contribusage to Applications, remove the quarantine flag macOS set on the download, then open the app normally:
->
-> ```bash
-> xattr -dr com.apple.quarantine /Applications/contribusage.app
-> ```
->
-> **Alternative: System Settings.** Open contribusage once and close the warning, then go to System Settings → Privacy & Security, click **Open Anyway** next to the message about contribusage and confirm. This needs an administrator account.
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/contribusage.app
+   ```
+
+The second step is needed because the app is not notarized by Apple, so macOS blocks its first launch. You can also open the app once, close the warning, and choose **Open Anyway** in System Settings under Privacy & Security. To check that your download is the one CI built, see [Verify a download](SECURITY.md#verify-a-download).
+
+You need [Claude Code](https://code.claude.com) with a subscription, [Codex](https://developers.openai.com/codex), or both. contribusage turns on the ones it finds at first launch. If you are updating from 1.0, switch Codex on in **Settings** under **Providers**. GitHub is optional and needs a personal access token with read-only access.
+
+## Where the numbers come from
+
+| Data | Source | Updated |
+|:--|:--|:--|
+| **Claude Code limits** | `claude -p "/usage"` | Every 5 minutes by default, 1 minute at the fastest |
+| **Claude Code plan** | `claude auth status`, only the plan's name | With the limits |
+| **Claude Code activity** | Transcripts in `~/.claude/projects` | As files change |
+| **Codex** | Session files in `~/.codex/sessions` | As files change |
+| **GitHub** | GraphQL API with your token | Every 10 minutes to 6 hours |
+
+When a tool adds or drops a limit, the app follows without an update. Checking Claude Code every minute takes about 0.08 % CPU and 23 MB of memory ([measurements](llm-wiki/research/r-1-probe-cost.md)).
+
+<details>
+<summary><b>Good to know about Codex</b></summary>
+<br>
+
+- Codex limits appear once Codex has written them on this Mac. They show the last value Codex recorded, with its age, and count as stale after 30 minutes.
+- After a limit resets, its value stays unknown until you use Codex again. Refresh rereads the files and never starts a Codex turn.
+- Activity leaves out archived, compressed and forked sessions. In Codex 0.179.0 that includes subagents.
+- If you use a custom `CODEX_HOME`, start contribusage with that variable set to an absolute path. Apps opened from Finder do not see your shell's settings.
+- The format is [verified](llm-wiki/research/r-7-8-codex-rollouts.md) with Codex CLI 0.179.0 on the Plus plan.
+
+</details>
+
+<details>
+<summary><b>See it in motion</b></summary>
+<br>
+
+Recorded before Codex support, made with [brag](https://github.com/latent-spaces/brag).
+
+https://github.com/user-attachments/assets/165a451c-b7fc-475a-a722-0c8e4cffb3e1
+
+</details>
 
 ## Build from source
 
-An app you build yourself opens without the warning above. Building needs Xcode 26 or later.
+You need Xcode 26 or later. An app you build yourself opens without the extra step above.
 
 ```bash
 git clone https://github.com/kuehn-lars/contribusage.git && cd contribusage
-swift test --package-path Packages/ContribusageKit -Xswiftc -warnings-as-errors
-xcodebuild -project Contribusage.xcodeproj -scheme Contribusage -configuration Debug -derivedDataPath .build/xcode build
-open .build/xcode/Build/Products/Debug/contribusage.app
+xcodebuild -scheme Contribusage -configuration Release -derivedDataPath .build/xcode
+open .build/xcode/Build/Products/Release/contribusage.app
 ```
 
-More commands are in [SPEC §15.6](SPEC.md#156-everyday-commands). The app icon is an Icon Composer document, [`App/AppIcon.icon`](App/AppIcon.icon): macOS 26 and later render it in Liquid Glass with light, dark, clear and tinted variants, and Xcode builds a flat fallback for macOS 14 and 15.
+contribusage is native Swift 6 and SwiftUI, written spec-first with coding agents. [`SPEC.md`](SPEC.md) says what to build, [`llm-wiki/`](llm-wiki/overview.md) records how and why, and [`AGENTS.md`](AGENTS.md) is the protocol every agent follows. [CONTRIBUTING.md](CONTRIBUTING.md) covers tests and pull requests.
 
-## Roadmap
+Planned next: live limits through Claude Code's [status line](SPEC.md#176-phase-6-optional-and-release-m5), and a notarized download if enough people use the app.
 
-- **Notarized download:** Developer ID signing and notarization may follow at a later stage, if the project finds enough users; the DMG then opens without the step above.
-- **Status line bridge:** Live limits after every message in an active Claude Code session, through Claude Code's documented status line ([T-6.2](SPEC.md#176-phase-6-optional-and-release-m5)).
-- **More coding agents:** The provider framework is in place; Claude Code and Codex use it today.
+## Thanks
 
-## How this repository works
+- [ccusage](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://github.com/ryoppippi), the reference for counting Claude Code's tokens. Daily totals match within 1 %.
+- Andrej Karpathy's [LLM wiki pattern](llm-wiki/sources/karpathy-llm-wiki.md), kept in [Obsidian](https://obsidian.md).
+- [Simple Icons](https://simpleicons.org) (Claude outline, CC0) and [Lobe Icons](https://github.com/lobehub/lobe-icons) (Codex outline, MIT, © LobeHub).
 
-contribusage is built spec-first, with coding agents, and everything they need lives in the repository:
+<br>
 
-- [`SPEC.md`](SPEC.md) is the contract: requirements with stable IDs, the task plan, open research.
-- [`llm-wiki/`](llm-wiki/) is the project's memory: an [Obsidian](https://obsidian.md) vault the agents maintain, following Andrej Karpathy's LLM-wiki pattern. It holds a page per module, the architecture decisions, research findings and a change log. Start at [`overview.md`](llm-wiki/overview.md), or open the folder as a vault for the graph view.
-- [`AGENTS.md`](AGENTS.md) is the protocol every agent follows: orient in the vault, work against the spec, record what changed.
-
-## Acknowledgements
-
-- [**ccusage**](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://github.com/ryoppippi) is the reference implementation for counting Claude Code's tokens from its transcripts. contribusage's daily totals were checked against `ccusage daily` and match within 1 %.
-- [**Claude Code**](https://code.claude.com) provides usage through its CLI and local transcripts, [**Codex**](https://developers.openai.com/codex) through its local session files.
-- Andrej Karpathy's [**LLM-wiki pattern**](llm-wiki/sources/karpathy-llm-wiki.md) shapes the project memory in `llm-wiki/`, kept in [**Obsidian**](https://obsidian.md).
-- The logo outlines in the app come from [**Simple Icons**](https://simpleicons.org) (Claude, CC0) and [**Lobe Icons**](https://github.com/lobehub/lobe-icons) (Codex, MIT, © LobeHub). The logos belong to Anthropic and OpenAI.
-- Apple's **Icon Composer** and **SF Symbols** give the app its icon and its interface symbols.
-- [**Shields.io**](https://shields.io) draws the badges above.
-- [**brag**](https://github.com/latent-spaces/brag) made the showcase video at the top.
-
-## License
-
-contribusage is released under the [MIT License](LICENSE).
-
-## Trademarks
-
-contribusage is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or GitHub. Claude and Claude Code are trademarks of Anthropic, PBC. OpenAI and Codex are trademarks of OpenAI. GitHub is a trademark of GitHub, Inc. Apple, macOS and Apple Silicon are trademarks of Apple Inc.
+<p align="center">
+  <sub>
+    <a href="LICENSE">MIT License</a>. An independent project, not affiliated with or endorsed by Anthropic, OpenAI or GitHub.<br>
+    Claude and Claude Code are trademarks of Anthropic, PBC. OpenAI and Codex are trademarks of OpenAI. GitHub is a trademark of GitHub, Inc.<br>
+    Apple, macOS and Apple silicon are trademarks of Apple Inc. All logos belong to their owners.
+  </sub>
+</p>
