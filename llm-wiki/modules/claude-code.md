@@ -1,11 +1,13 @@
 ---
 type: module
 status: active
-updated: 2026-10-04
+updated: 2026-12-19
 tracks: [Packages/ContribusageKit/Sources/ContribusageClaudeCode, Packages/ContribusageKit/Tests/ContribusageClaudeCodeTests]
 tags: [provider, claude-code]
 ---
 # ContribusageClaudeCode
+
+The plan (T-6.10, FR-50, SPEC §8.1.6, [[research/r-6-claude-plan]]): after a probe with limits, `ClaudeCodeProvider.plan()` runs `claude auth status` and decodes only `subscriptionType`. The rest of that output is personal, so it never reaches `lastProbe`, a log or diagnostics. Any failure gives no plan and leaves the limits alone.
 
 The v1 provider (`claude-code`). Limits come from the `/usage` probe (locator, probe, parser, window classifier) and the optional status line bridge; activity comes from local transcripts (decoder, aggregation keys, roots). It never touches Claude Code's credentials and never uses the network ([[decisions/0003-official-interfaces-only]]).
 

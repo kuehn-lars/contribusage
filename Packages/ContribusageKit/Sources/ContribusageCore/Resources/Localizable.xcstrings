@@ -111,12 +111,32 @@
         }
       }
     },
+    "reset time unavailable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitpunkt der Zurücksetzung unbekannt"
+          }
+        }
+      }
+    },
     "reset, refreshing…" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "zurückgesetzt, wird aktualisiert …"
+          }
+        }
+      }
+    },
+    "reset, usage unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zurückgesetzt, Nutzung unbekannt"
           }
         }
       }

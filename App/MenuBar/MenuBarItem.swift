@@ -12,6 +12,8 @@ struct MenuBarItem: View {
         let image = appState.menuBarImage(at: now)
         Image(nsImage: image)
             .accessibilityLabel(image.accessibilityDescription ?? "contribusage")
+            // The highest window can change provider on an update or a reset (FR-46).
+            .onChange(of: appState.menuBarLabel(at: now).source) { appState.applyDemand() }
             .task {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(60))

@@ -52,15 +52,22 @@ public struct LimitsReport: Equatable, Sendable, Codable {
     public let insights: Insights?
     /// For "Show raw output" and diagnostics.
     public let rawOutput: String?
+    /// Time of the source observation for a replayable push. Undated pushes use the time of delivery.
+    public let observedAt: Date?
+    /// FR-50: the plan the tool runs on, under the tool's own name; `nil` if not reported or not recognized.
+    public var plan: String?
 
     public init(
-        provider: ProviderID, windows: [UsageWindow], billingNote: String?, insights: Insights?, rawOutput: String?
+        provider: ProviderID, windows: [UsageWindow], billingNote: String?, insights: Insights?, rawOutput: String?,
+        observedAt: Date? = nil, plan: String? = nil
     ) {
         self.provider = provider
         self.windows = windows
         self.billingNote = billingNote
         self.insights = insights
         self.rawOutput = rawOutput
+        self.observedAt = observedAt
+        self.plan = plan
     }
 }
 

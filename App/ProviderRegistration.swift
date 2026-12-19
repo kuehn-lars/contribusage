@@ -1,4 +1,5 @@
 import ContribusageClaudeCode
+import ContribusageCodex
 import ContribusageCore
 import Foundation
 
@@ -13,7 +14,9 @@ enum ProviderRegistration {
                 time: time,
                 override: {
                     UserDefaults.standard.string(forKey: "provider.claude-code.pathOverride").map { URL(filePath: $0) }
-                })
+                }),
+            CodexProvider(
+                fileEvents: FSEventsFileEvents(), fileReader: LiveFileReader(), paths: .live, time: time),
         ]
         #if CONTRIBUSAGE_FAKE_PROVIDER
             return providers + [DebugFakeProvider()]  // debug only, US-11

@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-10-04
+updated: 2026-12-19
 ---
 # Index
 
@@ -17,6 +17,7 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[modules/app]]: SwiftUI shell; views and wiring only
 - [[modules/core]]: provider-neutral models, scheduler, persistence, support seams
 - [[modules/claude-code]]: the v1 provider; `/usage` probe, status line bridge, transcripts
+- [[modules/codex]]: local rollout metadata and push-only limits
 - [[modules/github]]: GraphQL client, token validation, contribution statistics
 - [[modules/test-support]]: fakes, `FakeProvider`, provider conformance suite
 
@@ -60,17 +61,22 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[decisions/0037-no-second-provider-for-v1]]: ADR-037, v1 ships with Claude Code only; Codex CLI is the next candidate
 - [[decisions/0038-notification-cycles-and-delivery]]: ADR-038, a reset time moving by up to 1 h keeps the notification cycle; only the highest threshold per refresh; delivery 3 s apart, grouped per provider
 - [[decisions/0039-one-minute-probe]]: ADR-039, the Claude Code probe every 5 min by default, every minute on request; R-1 found no quota cost
-- [[decisions/0040-app-icon]]: ADR-040, the app icon: prompt, filling cursor and spark in Liquid Glass, an Icon Composer document
+- [[decisions/0040-app-icon]]: ADR-040, the app icon: the menu bar mark in graphite and orange Liquid Glass, an Icon Composer document
+- [[decisions/0041-codex-local-usage-metadata]]: ADR-041, Codex limits and activity from local rollout metadata
+- [[decisions/0042-provider-logos]]: ADR-042, provider logos in the app and README screenshots, neutral symbols as the fallback
 
 ## Research
 - [[research/r-1-probe-cost]]: R-1, a `/usage` probe costs no plan quota but about 1.7 s CPU; default 5 min, minimum 1 min
 - [[research/r-2-usage-output-variants]]: R-2, `/usage` without a subscription: logged out and API key billing print the same cost summary
+- [[research/r-6-claude-plan]]: R-6, `claude auth status` names Claude Code's plan; its other fields are personal
+- [[research/r-7-8-codex-rollouts]]: R-7 and R-8, verified Codex rollout metadata and synthetic fixture arithmetic
 - [[research/nfr-7-transcript-scan]]: NFR-7 and memory: a generated 520 MB tree scans in under 2 s and adds 27 MB
 - [[research/t-5-8-performance-energy]]: T-5.8, the Release build idles at 0.07 % CPU and 47 MB; transcript writes cost about 0.2 %
 - [[research/t-5-17-second-provider]]: T-5.17, Codex, Copilot and Gemini CLI against the provider gate; Codex limits and tokens from its own session files
 - [[research/t-5-18-name-availability]]: T-5.18, "contribusage" is free in the App Stores, domains, registries, USPTO and TMview
 
 ## Guides
+- [[guides/readme-design]]: the README's look, its images and how to redraw and check them
 - [[guides/llm-wiki-tooling]]: `wiki.sh`, Claude Code hooks, lint findings, reuse in another repository
 
 ## Sources

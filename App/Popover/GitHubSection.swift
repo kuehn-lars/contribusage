@@ -10,7 +10,7 @@ struct GitHubSection: View {
         let snapshot = state.snapshot
         VStack(alignment: .leading, spacing: 6) {
             SectionHeader(
-                title: "GitHub", symbolName: "square.grid.3x3.fill",
+                title: "GitHub", icon: Image(systemName: "square.grid.3x3.fill"),
                 subtitle: snapshot.map { "@\($0.value.calendar.login)" }, fetchedAt: snapshot?.fetchedAt)
             SectionStateView(
                 state: state, displayName: "GitHub", staleAfter: GitHubReport.policy.staleAfter,

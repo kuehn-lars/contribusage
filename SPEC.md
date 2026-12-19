@@ -125,8 +125,8 @@ The app uses a personal access token that the user creates and pastes in (or imp
 ### 2.3 Naming and trademarks
 
 - The product name is **contribusage**, always written in lowercase in the UI and documentation.
-- The name, icon and bundle identifier must not contain "Claude", "Anthropic", "GitHub" or the name of any other integrated tool or vendor, and must not use their logos. The bundle identifier follows the pattern `dev.<yourname>.contribusage`.
-- Provider and service names appear only as plain descriptive text ("Claude Code", "GitHub"). Each provider gets a neutral SF Symbol in the UI, never a vendor logo.
+- The name, icon and bundle identifier must not contain "Claude", "Anthropic", "GitHub" or the name of any other integrated tool or vendor, and must not use their logos. The rule covers the product's own identity. The bundle identifier follows the pattern `dev.<yourname>.contribusage`.
+- Provider and service names appear only as plain descriptive text ("Claude Code", "GitHub"). In the app, a provider's logo may stand next to its name to identify the tool, unaltered in shape and never larger than the text around it (ADR-042). Every provider also declares a neutral SF Symbol, which shows when the app holds no logo for it.
 - Before any public release, check the availability of the name (App Store and web search, domain, trademark databases), tracked as Q-6.
 
 ### 2.4 Provider gate
@@ -189,7 +189,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 *As a user close to a limit, I want to see when each window resets.*
 
 - **Given** a usage window with a reset time, **then** the popover shows a progress bar, the percentage, a relative countdown ("resets in 2 h 10 min") and the absolute local time on hover ("Mon 28 Sep, 04:09").
-- **Given** the reset time has passed, **then** the window is shown as "reset, refreshing…" and a refresh of that provider's limits is scheduled immediately (subject to the minimum interval).
+- **Given** the reset time has passed, **then** the window is shown as "reset, refreshing…" for polled limits and a refresh is scheduled immediately (subject to the minimum interval). Push-only limits show “reset, usage unknown” until the next observation.
 - Reset times from the Claude Code output (which includes an IANA time zone) are converted to the Mac's current time zone for display.
 
 ### US-3 (P2): Get warned before hitting a limit
@@ -291,7 +291,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 | FR-8 | P1 | **Parse limits.** Extract every usage window line generically (grammar in [8.1.3](#813-parsing-rules)). Keep label text exactly as printed so new windows appear without code changes. Also extract: subscription status line, insights block (structured, P-11), raw output. |
 | FR-9 | P1 | **Unparseable output.** If a probe exits 0 but yields zero windows, the Claude Code limits state becomes `unparseable`, the previous snapshot is kept (marked stale), and the popover offers "Show raw output". |
 | FR-10 | P1 | **Persist.** The last successful limits snapshot per provider is persisted and shown immediately on app launch (marked stale if older than the threshold). |
-| FR-11 | P1 | **Reset handling.** When `now >= resetsAt` for a window, display it as "reset" (0 % is not assumed, the value is unknown until the next refresh) and schedule a refresh respecting the minimum interval. |
+| FR-11 | P1 | **Reset handling.** When `now >= resetsAt` for a window, display it as "reset" (0 % is not assumed, the value is unknown until the next refresh) and schedule a refresh respecting the minimum interval for polled sources. Push-only sources wait for the next observation. |
 
 ### 5.3 Menu bar
 
@@ -355,7 +355,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 | FR-40 | P3 | "API-equivalent value" estimate from token counts using a user editable price table per provider, clearly labelled as an estimate, hidden by default. It covers the last 7 days: the tokens per category and the estimated money value, priced per model from `ActivityDay.byModel`; a model missing from the price table is counted in tokens and named as unpriced. |
 | FR-41 | P3 | Support a custom Claude config directory chosen in Settings. |
 | FR-42 | P2 | "Copy" button in the popover footer (copy statistics): copies what the popover shows as plain text, in its block order and only the visible sections (FR-44): per provider its limits, activity and, while shown, insights with every period; the heatmap one line per layer with its 26 week total; GitHub's statistics; a section without values its error message, without diagnostics (ADR-030). |
-| FR-50 | P3 | **Plan (after v1).** A provider may report its plan: the tool's own name for it, verbatim (US-15). It comes only from an official interface named in the provider's section 8, never from credential files or Keychain items (section 2); Claude Code's source is open (R-6). The group header, copy statistics (FR-42) and diagnostics (FR-36) show it; without one the header stays as it is. Sections and windows still follow what the provider reports, so the app holds no per plan logic. A plan change raises no notification. Where the plan travels in the types (with the limits report or with detection) is decided with R-6. |
+| FR-50 | P3 | **Plan (after v1).** A provider may report its plan: the tool's own name for it, verbatim (US-15). It comes only from an official interface named in the provider's section 8, never from credential files or Keychain items (section 2); Claude Code's is `claude auth status` (8.1.6). The group header, copy statistics (FR-42) and diagnostics (FR-36) show it; without one the header stays as it is. Sections and windows still follow what the provider reports, so the app holds no per plan logic. A plan change raises no notification. The plan travels with the limits report (`LimitsReport.plan`), so it always belongs to the limits shown. Codex reports one (8.5.3). |
 
 ### 5.9 Popover layout and shared heatmap
 
@@ -449,7 +449,7 @@ A provider must not: talk to the network, read files outside the roots declared 
 
 ### 7.6 Future provider candidates
 
-Other AI coding tools (for example other vendors' coding CLIs, IDE based coding agents or editor extensions) are candidates for later versions. T-5.17 evaluated Codex CLI, GitHub Copilot CLI and Gemini CLI: none is integrated in v1, and Codex CLI is the next candidate because its own session files carry its limits and token counts (ADR-037). Each one must pass the provider gate ([2.4](#24-provider-gate)) first. It is an acceptable outcome that a tool only supports some capabilities, or none, if its official interfaces do not expose the data.
+Other AI coding tools (for example other vendors' coding CLIs, IDE based coding agents or editor extensions) are candidates for later versions. T-5.17 evaluated Codex CLI, GitHub Copilot CLI and Gemini CLI: none is integrated in v1, and Codex CLI is the post-v1 candidate (ADR-037). See the provider contract in §8.5 and work in §17.8. Each one must pass the provider gate ([2.4](#24-provider-gate)) first. It is an acceptable outcome that a tool only supports some capabilities, or none, if its official interfaces do not expose the data.
 
 ### 7.7 Rules for multiple providers
 
@@ -534,6 +534,14 @@ Schedule policy for the probe: default 5 min, minimum 1 min, maximum 60 min (ADR
 - Values are as fresh as the last probe. Usage from claude.ai, Claude Desktop or other devices shares the same plan limits and is reflected by the next probe.
 - A probe consumes no plan quota (R-1): `/usage` is a local command with no model turn. Each probe costs about 1.7 s of CPU in the `claude` process, which is why the default is 5 min and 1 min is a choice (ADR-039).
 
+#### 8.1.6 Plan (FR-50)
+
+After a probe that returned limits, the app runs `claude auth status` with the executable, folder and environment of 8.1.1 and a 10 s timeout. It is an official command, makes no model turn and takes about 0.1 s of CPU. It prints JSON by default.
+
+- The plan is `subscriptionType` with its first letter capitalized ("pro" becomes "Pro"). Only a lowercase word of up to 20 letters counts; anything else, `null` and output that is not JSON mean no plan.
+- The output also holds the account's email, organization name and IDs. The app decodes this one field and neither stores, logs nor shows the rest, diagnostics included.
+- A failure leaves the plan out and never affects the limits.
+
 ### 8.2 Claude Code: status line bridge (optional)
 
 Claude Code runs a user configured `statusLine` command and passes session JSON on stdin. For Pro and Max subscribers this JSON contains, after the first API response of a session:
@@ -609,9 +617,9 @@ The history store implementation is generic (core), keyed by provider ID, so fut
 
 #### 8.3.5 Incremental reading
 
-Per file keep: `path, fileResourceIdentifier (or inode), size, offset, pendingPartialLine`.
+Track each path by device, inode and byte offset. Leave a partial line on disk until it is complete.
 
-- Size grew and identity unchanged: read from `offset`, split on `\n`, keep an incomplete last line as `pendingPartialLine`.
+- Size grew and identity unchanged: read from `offset`, split on `\n`, and stop the saved offset at the start of an incomplete line. The bounded reader discards an oversized record through its next newline.
 - Identity changed or size shrank: drop the file's entries from the live index and rescan it from 0.
 - File deleted: drop from live index (frozen history is unaffected).
 
@@ -657,6 +665,61 @@ Query and a sample response: [Appendix C](#appendix-c-github-graphql). Variables
 - **This week** = sum from the locale's first weekday to today.
 - **Total** = `totalContributions` from the API (not recomputed).
 
+### 8.5 Codex CLI: plan limits and activity from local rollouts (post-v1)
+
+| | |
+|---|---|
+| **Provider ID** | `codex` |
+| **Display name** | Codex |
+| **SF Symbol** | `terminal` |
+| **Capabilities** | Limits and activity |
+| **Token categories** | Input, output and cache read. No separate cache write category verified. |
+| **Needs network for polling** | No. Push-only limits and event-driven activity. |
+
+#### 8.5.1 Compliance
+
+OpenAI's terms restrict programmatic extraction of data or output from its services, credential sharing and bypassing limits. This provider uses only usage and lifecycle metadata the unmodified Codex client has already written on the user's Mac during normal use. The provider sends no request to OpenAI, starts no Codex turn and reads no credentials or conversation content into its reports. This is the project's interpretation of the local-file boundary under §2.4. The terms give no explicit exemption for third-party local readers. This is a project decision, not legal advice. OpenAI's opt-in sign-in integration is a separate interface with its own consent and credential flow. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Europe Terms of Use](https://openai.com/policies/eu-terms-of-use/), [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), [ADR-041](llm-wiki/decisions/0041-codex-local-usage-metadata.md).
+
+#### 8.5.2 Interfaces
+
+| Interface | Status | Decision |
+|---|---|---|
+| Codex rollout JSONL under the active `CODEX_HOME`'s `sessions/` directory, default `~/.codex/sessions/` | Codex-written files; undocumented format | Read-only allowlist of rollout files and usage fields. Use the existing file reader and file-event support. Use an absolute CODEX_HOME inherited by the app. No shell discovery. Only plain rollout-*.jsonl in sessions/. Exclude archived_sessions/ and compressed files. |
+| `codex --version` | Official CLI | Cheap availability check if needed. Existing readable rollouts can provide data when the binary is absent. |
+| Interactive `/status` and ChatGPT Settings → Usage | Documented human interfaces | Manual comparison while validating fixtures. |
+| App Server `account/read` and `account/rateLimits/read` | Official protocol; the installed CLI marks App Server experimental | Manual research only. The limits RPC can perform an authenticated network request. |
+| Hooks and `codex exec --json` | Official interfaces | Hooks require user configuration and supply no equivalent usage stream in the surveyed schema. Exec starts a turn. |
+
+The reader skips records larger than 1 MiB and bounds each pass by file size at open. The provider has no polling interface. Calling `fetch()` returns the provider-specific error `push-only`.
+
+Read only declared rollout roots, reject traversal outside them and skip unrelated files and symlinks. Use an allowlist of fields for limits, activity and diagnostics. Do not retain, log, display or include raw JSONL in diagnostics, even on a parse failure. [Codex App Server protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), [OpenAI usage guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
+#### 8.5.3 Parsing and mapping
+
+- A limits observation is the newest valid `event_msg` with `payload.type = token_count` and a usable `rate_limits` snapshot for the `codex` bucket. Order observations by event timestamp. Handle the two slots independently within that snapshot. Null observations and unrelated buckets leave the previous report intact. A newer valid weekly-only snapshot replaces a two-window snapshot in full.
+- Map 300 minutes to `session`, 10,080 to `weekly` and other valid durations to `other`. Generate stable window labels for settings and notification keys and localize the titles using the String Catalog. Use the reported used percentage and Unix-second reset time. Omit unusable windows and show an unavailable reset time when only that field is missing. Deduplicate identical windows and observations. A repeated quota payload carries no independent freshness signal, so it leaves the last distinct observation time intact. The same quota under another plan marker is a new observation.
+- Plus is the initial verified plan shape, with five-hour and weekly windows and a `plus` plan marker. OpenAI currently documents a weekly shared allowance for Pro with no five-hour limit for that allowance. The local Pro wire shape and plan marker are open (R-7). Other plans use whatever valid windows their local snapshots carry. The plan marker, if recognized and present in the selected observation, flows through an optional limits-report field for FR-50. Only `plus` is recognized, shown as "Plus". Unknown or absent plans have no badge. Keep plan identity separate from quota and omit personal or workspace identifiers. [OpenAI's Pro tier guide](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers).
+- For activity, validate token deltas against the per-rollout cumulative counters. Repeated counters contribute nothing. Validate the first sample, resets, forks and counter discontinuities with fixtures before accepting them. Skip ambiguous usage and context-estimate records with a positive total and no usable input or output breakdown. Use input less cached input, cached input as cache read, and output once including its reasoning subset. Use the usage event's local calendar day and its verified turn context for model attribution. Leave unattributable tokens in the daily total. Determine unique user turns and active sessions from fixture-backed lifecycle markers, with sessions counted once per active local day (R-8). Follow the existing recent activity, history and heatmap behavior (FR-25, FR-48).
+
+| Plan marker | Verified windows | Local activity |
+|---|---|---|
+| `plus` | Five hours and weekly | Available with the lifecycle and usage fields in §8.5.6 |
+| Missing or unverified | Only the valid slots observed, no plan inferred | Same field checks |
+
+#### 8.5.4 Refresh and staleness
+
+Use a bounded initial scan and one shared incremental watcher for the enabled provider's consumed sources. Reconcile on wake and on an explicit refresh while the provider is enabled. Stop work on disable. Read complete lines, holding a partial tail for the next append. Handle truncation, replacement, rotation and duplicate delivery without re-counting. Use the original observation time in the limits snapshot. Preserve it across restarts and rescans. An elapsed window becomes unknown until a newer observation supplies that window. Other windows can remain usable. Use a provider freshness threshold independent of polling, initially 30 minutes as for Claude Code, independent of file modification times. Suppress threshold notifications from expired windows, historical bootstrap and replayed observations. An observation is live when its own time lies after the moment the app began watching the enabled provider. Use existing cycle and delivery rules for live, valid observations. A changed plan with an unchanged quota sends nothing.
+
+#### 8.5.5 Errors and limitations
+
+Distinguish unavailable Codex from an installed tool that has yet to write a usable local sample. With usable activity and missing limits, keep activity visible. A read or format error degrades that source only. Keep the last good limits with honest age and expiry, and expose only a sanitized error or skipped-record count. Limits represent the last observed account quota, while activity describes readable sessions on this Mac. A plan or account switch can leave old samples on disk. Show the plan of the selected observation, and clear superseded windows on a newer valid observation. API billing, credits, model-specific buckets, insights and remote history are outside this phase.
+
+#### 8.5.6 Research and fixtures
+
+Codex CLI 0.179.0 is the verified baseline. Both Plus percentages, durations and resets matched the read-only App Server response. The field-only fixtures in §16.2 use synthetic values. Repeat the comparison and counter reconciliation on supported CLI updates. [R-7 and R-8 evidence](llm-wiki/research/r-7-8-codex-rollouts.md).
+
+For supported activity, count a distinct root `task_started` with `turn_attribution.turn_trigger = user` and matching `turn_id` and `root_turn_id` on a user thread. Count `session_meta.id` once per active local day. Attribute tokens only to a matching `turn_context.turn_id` and model within that turn. Accept the first complete breakdown when it matches the last usage, then check each cumulative increment against the last usage. Rebaseline on discontinuity. Exclude forked histories from activity until attribution is verified. A fork repeats its parent's `session_meta`, so only a rollout's first one identifies it. In an unforked rollout outside a user thread, such as a subagent's, tokens count in the daily totals, but its turns are not requests and it adds no session.
+
 ---
 
 ## 9. Architecture
@@ -685,6 +748,10 @@ flowchart TB
       CLS["Limits: locator, probe, parser, bridge"]
       CAS["Activity: transcript decoder, aggregator"]
     end
+    subgraph CX["ContribusageCodex (provider)"]
+      CXP["CodexProvider"]
+      ROL["Shared rollout reader"]
+    end
     subgraph GHT["ContribusageGitHub"]
       GS["GitHubService"]
     end
@@ -693,6 +760,7 @@ flowchart TB
     CLI["claude CLI"]
     TR["~/.claude/projects/**/*.jsonl"]
     BR["statusline-limits.json"]
+    CR["CODEX_HOME/sessions/**/*.jsonl"]
     GH["api.github.com"]
   end
   MB --> AS
@@ -701,6 +769,10 @@ flowchart TB
   AS --> RC
   RC --> PR
   PR --> CCP
+  PR --> CXP
+  CXP --> ROL
+  ROL --> CR
+  ROL --> SU
   RC --> GS
   RC --> NP
   CCP --> CLS
@@ -715,7 +787,7 @@ flowchart TB
   RC --> PE
 ```
 
-Dependency direction: `ContribusageClaudeCode → ContribusageCore ← ContribusageGitHub`. The app target depends on all three and is the only place where providers are registered.
+The Claude Code, Codex and GitHub targets depend only on `ContribusageCore`. The app target depends on all four and is the only place where providers are registered.
 
 ### 9.2 Responsibilities
 
@@ -779,6 +851,7 @@ public enum NotConfiguredReason: Sendable, Equatable {
     case toolNotInstalled
     case unsupportedPlan(note: String)
     case noLocalData
+    case noLocalLimits
     case githubTokenMissing
 }
 
@@ -833,11 +906,12 @@ public struct SchedulePolicy: Sendable, Equatable {
 public struct ProviderDescriptor: Sendable {
     public let id: ProviderID
     public let displayName: String              // "Claude Code"
-    public let symbolName: String               // neutral SF Symbol, never a vendor logo
+    public let symbolName: String               // neutral SF Symbol, shown when the app has no logo (2.3)
     public let heatmapHue: HeatmapHue           // its heatmap layer's color (FR-48, 11.4)
     public let capabilities: ProviderCapabilities
     public let tokenCategories: Set<TokenCategory>
     public let limitsPolicy: SchedulePolicy?    // nil if limits are push only or absent
+    public let limitsStaleAfter: Duration?      // also applies to push-only sources
     public let toolText: @Sendable (String) -> String  // printed text → UI text, default as printed (ADR-033)
 }
 
@@ -866,6 +940,7 @@ public protocol LimitsSource: Sendable {
     func fetch() async throws -> LimitsReport
     /// Updates the source pushes on its own (for Claude Code: the status line bridge). Empty stream if none.
     func pushedUpdates() -> AsyncStream<LimitsReport>
+    func rescan() async                        // reconcile local pushes, default no-op
 }
 
 public protocol ActivitySource: Sendable {   // watching runs while a reports() stream is consumed (ADR-016)
@@ -894,6 +969,8 @@ public struct LimitsReport: Sendable, Codable {
     public let billingNote: String?   // Claude Code: first line of the output
     public let insights: Insights?    // capability `insights`: note, periods of shares and rankings (P-11)
     public let rawOutput: String?     // for "Show raw output" and diagnostics
+    public let observedAt: Date?      // original time when supplied by the source
+    public let plan: String?          // FR-50; nil when not reported or not recognized
 }
 
 public struct Insights: Sendable, Codable, Equatable {   // FR-38, P-11
@@ -1003,7 +1080,7 @@ public protocol FileEvents: Sendable {
 
 public protocol FileReading: Sendable {                   // what an activity source lists or reads (16.4, ADR-025)
     func enumerator(at folder: URL) -> FileManager.DirectoryEnumerator?
-    func handle(forReadingFrom file: URL) throws -> FileHandle
+    func handle(forReadingFrom file: URL, followingSymlinks: Bool) throws -> FileHandle
     func contents(of file: URL) throws -> Data
 }
 
@@ -1153,7 +1230,7 @@ The percentage is always shown as text next to the bar. Each heatmap layer draws
 
 - Percent: integers; `<1%` when `isBelowOne`.
 - Tokens: compact notation with the user's locale (`4.2M`, `812K`).
-- Reset text: more than 24 h away → weekday and time ("resets Sun 18:59"); 1 to 24 h → "resets in 2 h 10 min"; under 1 h → "resets in 12 min", never below 1 min; passed → "reset, refreshing…" (US-2) with the percentage shown as "–" (FR-11). Durations use the locale's condensed abbreviated units (en_US: "2 hr 10 min"); VoiceOver gets wide units ("2 hours, 10 minutes").
+- Reset text: more than 24 h away → weekday and time ("resets Sun 18:59"); 1 to 24 h → "resets in 2 h 10 min"; under 1 h → "resets in 12 min", never below 1 min; passed → "reset, refreshing…" (US-2) with the percentage shown as "–" (FR-11). Push-only sources show “reset, usage unknown” after expiry and “reset time unavailable” when the sample lacks a reset time. Durations use the locale's condensed abbreviated units (en_US: "2 hr 10 min"); VoiceOver gets wide units ("2 hours, 10 minutes").
 - Ages: "updated just now", "updated 2 min ago", "updated 3 h ago".
 
 ### 11.6 Settings window
@@ -1281,6 +1358,7 @@ contribusage/
 │       │   │   ├── ClaudeCodeProvider.swift   (descriptor, detection and the probe as its LimitsSource: locate cache, error mapping)
 │       │   │   ├── Limits/           (ClaudeLocator, UsageParser with window classification, StatusLineBridgeReader)
 │       │   │   └── Activity/         (TranscriptLine, TranscriptAggregator, TranscriptRoots)
+│       │   ├── ContribusageCodex/   (provider, local rollout reader, limits and activity)
 │       │   └── ContribusageGitHub/
 │       │       └── (GitHubClient, GitHubService; statistics in `ContributionStats`)
 │       └── Tests/
@@ -1288,6 +1366,8 @@ contribusage/
 │           ├── ContribusageCoreTests/
 │           ├── ContribusageClaudeCodeTests/
 │           │   └── Fixtures/ (usage/, jsonl/)
+│           ├── ContribusageCodexTests/
+│           │   └── Fixtures/ (0.179.0/)
 │           └── ContribusageGitHubTests/
 │               └── Fixtures/ (github/)
 └── scripts/
@@ -1305,7 +1385,7 @@ contribusage/
    - `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`: the app target holds views and wiring only.
 3. Signing & Capabilities: remove **App Sandbox**; keep **Hardened Runtime**; signing "Sign to Run Locally" (no Developer ID, ADR-006).
 4. Info.plist: generated from build settings (`GENERATE_INFOPLIST_FILE`); `INFOPLIST_KEY_LSUIElement = YES` makes the app an agent without a Dock icon. `App/` is a synchronised folder, so files added there join the target without editing the project file.
-5. Create the local package at `Packages/ContribusageKit` (File → New → Package), add it to the project (File → Add Package Dependencies → Add Local…), link `ContribusageCore`, `ContribusageClaudeCode` and `ContribusageGitHub` to the app target.
+5. Create the local package at `Packages/ContribusageKit` (File → New → Package), add it to the project (File → Add Package Dependencies → Add Local…), link `ContribusageCore`, `ContribusageClaudeCode`, `ContribusageCodex` and `ContribusageGitHub` to the app target.
 6. Verify after the first Release build: `lipo -archs .build/xcode/Build/Products/Release/contribusage.app/Contents/MacOS/contribusage` prints `arm64` (NFR-16).
 
 ### 15.4 `Package.swift`
@@ -1320,6 +1400,7 @@ let package = Package(
     products: [
         .library(name: "ContribusageCore", targets: ["ContribusageCore"]),
         .library(name: "ContribusageClaudeCode", targets: ["ContribusageClaudeCode"]),
+        .library(name: "ContribusageCodex", targets: ["ContribusageCodex"]),
         .library(name: "ContribusageGitHub", targets: ["ContribusageGitHub"]),
     ],
     targets: [
@@ -1328,6 +1409,8 @@ let package = Package(
 
         // Providers. Each depends only on the core.
         .target(name: "ContribusageClaudeCode", dependencies: ["ContribusageCore"]),
+
+        .target(name: "ContribusageCodex", dependencies: ["ContribusageCore"], resources: [.process("Resources")]),
 
         // GitHub contributions.
         .target(name: "ContribusageGitHub", dependencies: ["ContribusageCore"]),
@@ -1347,6 +1430,11 @@ let package = Package(
         .testTarget(
             name: "ContribusageClaudeCodeTests",
             dependencies: ["ContribusageClaudeCode", "ContribusageTestSupport"]
+        ),
+        .testTarget(
+            name: "ContribusageCodexTests",
+            dependencies: ["ContribusageCodex", "ContribusageTestSupport"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "ContribusageGitHubTests",
@@ -1460,6 +1548,9 @@ Use the Swift Testing framework (`import Testing`, `@Test`, `#expect`) for new t
 
 | Fixture | Target | Origin | Purpose |
 |---|---|---|---|
+| `0.179.0/plus.jsonl` | Codex | Verified Plus shape, synthetic values | Both windows |
+| `0.179.0/weekly-only.jsonl`, `0.179.0/missing-plan.jsonl` | Codex | Synthetic variants | Replacement and absence of plan |
+| `0.179.0/activity.jsonl` | Codex | Verified fields, synthetic sequence | Missing limits, turn, model, cumulative deltas and repeat |
 | `usage/subscription-basic.txt` | Claude Code | Real (Appendix A), captured byte for byte | Baseline parsing |
 | `usage/not-subscription.txt` | Claude Code | Real, from R-2 (2.1.284) | P-10 |
 | `usage/logged-out.txt` | Claude Code | Real, from R-2 (2.1.284) | Error mapping; same bytes as `not-subscription.txt` |
@@ -1500,10 +1591,10 @@ Scrubbing rule for real fixtures: replace user names, paths, prompt text and ids
 - Declared capabilities match the sources the provider exposes (`limits` ↔ `limits != nil`, `activity` ↔ `activity != nil`).
 - Every `LimitsReport` and `ActivityReport` carries the provider's own ID.
 - Every window has a kind; percentages are finite and not negative.
-- `fetch()` honours cancellation within 2 s (fake process runner that never finishes).
+- For polled sources, `fetch()` honours cancellation within 2 s (fake process runner that never finishes). Test a push-only source through `pushedUpdates()` without polling fixtures.
 - Failures surface as `SourceError`, never as crashes or untyped errors.
 - Cancelling the consumer of `reports()` releases all file watching (fake `FileEvents` reports zero active streams).
-- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the FR-22 roots plus the provider's own folder). Not covered: child processes, writes, and limits-side reads such as the locator's look at the `claude` executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
+- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity or local push-only limits report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the roots in the provider’s §8 contract plus its own storage folder). Not covered: child processes, writes, and polled limits reads such as the locator's look at the `claude` executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
 
 `FakeProvider` intentionally differs from Claude Code: only one window of kind `weekly`, limits delivered only via `pushedUpdates()`, token categories `input` and `output` only.
 
@@ -1549,7 +1640,7 @@ Each task lists its requirements, dependencies and acceptance. A task is done wh
 - [x] **R-3 Transcripts.** Inspect real files (`ls ~/.claude/projects`, `head -n 5 file.jsonl | jq .`). Confirm roots, field paths, duplicate lines per response, subagent file layout, placeholder models, default `cleanupPeriodDays`. Compare a quick prototype's daily totals with `npx ccusage daily --json`. *Outcome:* section 8.3 confirmed or corrected, fixtures. The ccusage comparison was done 2026-10-02 against the built activity source (8.3.6). Closed 2026-10-04: roots, field paths and de-duplication confirmed by T-4.1 to T-4.7, daily totals within 1 % of ccusage, `<synthetic>` lines carry zero usage and are skipped, `cleanupPeriodDays` defaults to 30 days; 8.3 updated.
 - [ ] **R-4 GitHub details.** Which token type and permissions include private contributions; meaning of `restrictedContributionsCount`; which time zone defines "today" (compare API with the profile page around midnight). *Outcome:* 8.4.2 and 8.4.4 finalized.
 - [ ] **R-5 Probe performance.** `time` a probe in the probe folder; watch Activity Monitor for child processes (user level MCP servers may start even in an empty folder). Check that the resolved `claude` runs natively (`file "$(command -v claude)"`, Activity Monitor "Kind" column shows "Apple"). Evaluate adding `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` to skip MCP startup, adopt only if the output is unchanged. *Outcome:* final argument list in 8.1.1.
-- [ ] **R-6 Plan source.** For Claude Code: `/usage` says only that a subscription is used, not which. Check whether `claude auth status` (an official CLI command) names the plan, in which format, and what personal data it prints that must not be stored or logged; the credential file's fields stay off limits (section 2). Running it from the app extends 8.1.1 and FR-6's argument list, so the outcome is a spec change. For later providers the same question is part of their provider gate (2.4). *Outcome:* FR-50's Claude Code source, or an ADR that it has none. After v1.
+- [x] **R-6 Plan source.** For Claude Code: `/usage` says only that a subscription is used, not which. Check whether `claude auth status` (an official CLI command) names the plan, in which format, and what personal data it prints that must not be stored or logged; the credential file's fields stay off limits (section 2). Running it from the app extends 8.1.1 and FR-6's argument list, so the outcome is a spec change. For later providers the same question is part of their provider gate (2.4). *Outcome:* FR-50's Claude Code source, or an ADR that it has none. After v1. **Answered:** `claude auth status` names it as `subscriptionType` (8.1.6).
 
 ### 17.1 Phase 1: Foundation
 
@@ -1617,7 +1708,7 @@ Each task lists its requirements, dependencies and acceptance. A task is done wh
 - [x] **T-5.20** Notification fixes: a cycle ends only when the reset time moves more than 1 h (the false "has reset" and repeated "at 80 %" after background probes), only the highest threshold crossed in one refresh, delivery 3 s apart and grouped per provider. *(FR-13, FR-15, FR-52, US-3, ADR-038)* Seam: `NotificationPlanner.plan` for the cycle and threshold rules; delivery checked by hand. Accept: the 16.3 notification planner cases.
 - [x] **T-5.21** Claude Code probe every minute: `SchedulePolicy` 1 min minimum, 5 min default (changed from 1 min after R-1 measured the CPU per probe), Settings from 1 min; answer R-1 (does a probe cost plan quota) before the default ships, and re-measure NFR-1 with the 1 min probe. *(NFR-5, NFR-1, section 12, 11.6, ADR-039)* Seam: `Schedule.nextRun` with Claude Code's `limitsPolicy`. Done 2026-10-04: R-1 answered (no quota); Release build probing every minute, popover closed, 0.08 % CPU over 9 min, footprint 22 to 23 MB.
 - [x] **T-5.22** Menu bar polish: `iconOnly` keeps the companion ring; the GitHub modes fill the glyph with today's level and the inner ring with the week's active days, never red; the value is padded in front to two digits so no space trails it; rings and ring drawn at 15 and 16 pt. *(FR-12, FR-51, 11.1, ADR-035)* Seam: `MenuBarLabel` and `ContributionStats.menuBarMeters`; the drawing checked in rendered light and dark sheets. Done 2026-10-04.
-- [x] **T-5.23** App icon and README, split from T-6.7: the icon is the app's mark in Liquid Glass, a prompt `›`, a cursor line that fills like a meter and the agent's spark (§2.3: no vendor logo), as an Icon Composer document `App/AppIcon.icon` with light, dark, clear and tinted renditions and Xcode's flat fallback for macOS 14 and 15 (ADR-040); Claude Code's SF Symbol is `sparkle`, the icon's spark, in place of `terminal`; the README with header, logo, badges and screenshots from the real views with mock data. *(§2.3, Q-6)* Check: the app builds with `AppIcon.icns` and `Assets.car`, and the icon was rendered in every rendition with Icon Composer's `ictool`. Done 2026-10-04.
+- [x] **T-5.23** App icon and README, split from T-6.7: the icon is the app's mark in Liquid Glass, a prompt `›`, a cursor line that fills like a meter and the agent's spark (§2.3: no vendor logo), as an Icon Composer document `App/AppIcon.icon` with light, dark, clear and tinted renditions and Xcode's flat fallback for macOS 14 and 15 (ADR-040); Claude Code's SF Symbol is `sparkle`, the icon's spark, in place of `terminal`; the README with header, logo, badges and screenshots from the real views with mock data. *(§2.3, Q-6)* Check: the app builds with `AppIcon.icns` and `Assets.car`, and the icon was rendered in every rendition with Icon Composer's `ictool`. Done 2026-10-04. Since 2026-12-19 the icon is the menu bar mark in graphite and orange, without the spark (ADR-040).
 
 - [x] **T-5.24** About tab in Settings: the app icon, version and build, the copyright from `NSHumanReadableCopyright`, links to the source, the MIT license and the acknowledgements. *(11.6)* Check: the app builds, its Info.plist carries the copyright, and the String Catalog sync of NFR-10 finds every new string translated. Done 2026-10-04.
 
@@ -1635,7 +1726,7 @@ Order: T-5.13, T-5.14, T-5.15, T-5.16, then T-5.10, T-5.11, T-5.12; T-5.17 and T
 - [ ] **T-6.7** Distribution: Developer ID signing, notarization (`xcrun notarytool`), arm64 only DMG. The DMG came 2026-10-04: CI's `release` job attaches it, ad-hoc signed, to every release, and the README tells users to clear the quarantine flag once. Signing and notarization are deferred to a later stage, for example once the project draws enough users (ADR-006). The name check moved to T-5.18, the icon to T-5.23; CI checks `LSMinimumSystemVersion` 14.0.
 - [x] **T-6.8** CI: `swift test` and the architecture checks on an Apple Silicon macOS runner for every push. Done in Phase 1 (`.github/workflows/ci.yml`, ADR-014). Since 2026-10-04 its `release` job turns a version bump on `main` into the GitHub release `v<MARKETING_VERSION>` once the other jobs pass: tag, generated notes and the ad-hoc signed arm64 DMG with a build provenance attestation (`gh attestation verify`, `SECURITY.md`) (ADR-006).
 - [ ] ~~**T-6.9** Second provider evaluation (research only).~~ Moved to T-5.17.
-- [ ] **T-6.10** Plan display: the plan in the group header, copy statistics and diagnostics. *(FR-50, US-15)* Depends: R-6. After v1; becomes relevant with a second provider whose data differs by plan (T-5.17).
+- [x] **T-6.10** Plan display: the plan in the group header, copy statistics and diagnostics. *(FR-50, US-15)* Depends: R-6. After v1; becomes relevant with a second provider whose data differs by plan (T-5.17).
 
 ### 17.7 Definition of Done
 
@@ -1645,6 +1736,14 @@ Order: T-5.13, T-5.14, T-5.15, T-5.16, then T-5.10, T-5.11, T-5.12; T-5.17 and T
 - Every new UI state has a preview; VoiceOver labels present.
 - No main actor blocking; no new timers while the popover is closed unless the spec allows it.
 - Spec updated if anything differed; task box ticked; an ADR added to the decision log when a choice was made; vault updated per `AGENTS.md`.
+
+### 17.8 Phase 7: Codex provider (post-v1)
+
+Tracking issue [#55](https://github.com/kuehn-lars/contribusage/issues/55).
+
+- [x] **T-7.1** Close the provider gate for the initial supported shapes, review the local metadata decision, record supported versions and check in scrubbed fixtures for R-7 and R-8. Use Plus as the initial plan baseline. Document any capability or plan shape without enough evidence. Commit the gate before implementation. *(§2.4, §8.5, §16.2)*
+- [x] **T-7.2** Build the limits and activity sources behind one provider target. Test both through the provider with controlled files, clock and file events. Cover cumulative deltas, reloads, missing data and watcher lifetime. Extend provider conformance to validate the push-only path without polling fixtures and to assert declared roots for both consumers. *(§8.5, FR-3, FR-25, NFR-17)* Depends: T-7.1.
+- [x] **T-7.3** Register Codex and wire observation time, window expiry and optional plan through the existing coordinator and UI. Cover provider disablement, the menu bar, popover, heatmap, notifications, copy statistics and diagnostics. Verify cache compatibility, localization, VoiceOver and the extra provider's resource budget. *(FR-2, FR-12 to FR-15, FR-36, FR-42, FR-48, FR-50, NFR-2, NFR-7)* Depends: T-7.2.
 
 ---
 
@@ -1667,8 +1766,10 @@ Decisions are recorded as ADR pages in [`llm-wiki/decisions/`](llm-wiki/decision
 | R-5 | Probe duration, child processes, MCP skipping, native execution | 8.1.1 | Open |
 | Q-6 | Availability of the name "contribusage" and final icon | T-5.18 (name), T-5.23 (icon) | Answered: the name is free (T-5.18); the icon is done (T-5.23, ADR-040) |
 | Q-7 | Which AI coding tool becomes the second provider | T-5.17 | Answered: none for v1; Codex CLI after v1 (ADR-037) |
-| R-6 | Which official interface reports a tool's plan; for Claude Code, whether `claude auth status` names it and what else it prints | T-6.10 | Open |
+| R-6 | Which official interface reports a tool's plan; for Claude Code, whether `claude auth status` names it and what else it prints | T-6.10 | Answered: `subscriptionType` in its JSON (8.1.6) |
 | Q-8 | Could Claude Code's `stats-cache.json` (behind `/stats`) fill heatmap days that Claude Code already deleted from its transcripts? It is undocumented, versioned and updated with a lag; not used (ADR-032) | Nothing | Open |
+| R-7 | Which Pro and other plan variants produce usable local observations? Compare fresh CLI rollouts with `/status` or the official read-only RPC, including weekly-only, missing-plan, logged-out and API billing cases. | Claims of support for additional plan variants | Plus matched App Server (0.179.0). Pro and other variants open |
+| R-8 | Which rollouts and lifecycle fields enable accurate daily usage? Verify complete counters, context estimates, repeats, cache writes, forks, archives, disabled persistence, custom homes, retention and incremental watcher cost. | T-7.1 activity and watch rules | 0.179.0 baseline in §8.5.6. Forks, compressed logs, nonzero cache writes and retention remain open. Performance in T-7.3 |
 
 ### 19.2 Risks
 
@@ -1852,7 +1953,7 @@ Copy this into [section 8](#8-data-sources) for every new AI coding tool, after 
 |---|---|
 | **Provider ID** | `<lowercase-id>` (stable forever) |
 | **Display name** | <Tool name> |
-| **SF Symbol** | `<neutral symbol>` (never a vendor logo) |
+| **SF Symbol** | `<neutral symbol>`, the fallback for the logo (2.3) |
 | **Capabilities** | limits / activity / insights (only those that pass the gate) |
 | **Token categories** | subset of input, output, cacheWrite, cacheRead |
 | **Needs network for polling** | yes / no |

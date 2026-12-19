@@ -132,7 +132,7 @@ public struct MenuBarLabel: Equatable, Sendable {
 
     /// A window as `~23%`, with its provider's other window as the companion.
     private init(_ window: UsageWindow, of provider: Provider, badge: String?, at now: Date, locale: Locale) {
-        let stale = provider.descriptor.limitsPolicy.flatMap { provider.limits?.isStale(at: now, after: $0.staleAfter) }
+        let stale = provider.descriptor.limitsStaleAfter.flatMap { provider.limits?.isStale(at: now, after: $0) }
         let windows = provider.limits?.value.windows ?? []
         let other = windows.first { $0.kind == (window.kind == .weekly ? .session : .weekly) && $0 != window }
         self.init(

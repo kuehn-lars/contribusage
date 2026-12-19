@@ -7,19 +7,19 @@ import os
 /// The shared checks of SPEC §16.4, run from every provider's test target against the provider wired to fakes.
 /// Violations are recorded as test issues at the caller's line.
 ///
-/// "No reads outside the declared roots" covers what the activity source opens, lists or reads through `FileReading`
+/// "No reads outside the declared roots" covers what a push-only or activity source opens, lists or reads through `FileReading`
 /// up to its first report: an enumerated folder counts when it is opened, an entry when it is read. An activity source
 /// that records no read at all fails, so bypassing the seam cannot pass. Paths are compared whole component by whole
 /// component after resolving symlinks on both sides. Not covered: child processes (`claude`, the login shell) read
-/// what they like, writes, and the limits side's reads (the locator's executable header read, FR-36). "No HTTP" holds
+/// what they like, writes, and polled limits reads (the locator's executable header read, FR-36). "No HTTP" holds
 /// by construction: a provider receives no `HTTPTransport`.
 public enum ProviderConformance {
     /// - Parameters:
     ///   - provider: wired to fakes that answer normally.
-    ///   - neverFinishing: wired so `limits.fetch()` never finishes. Required when the provider has limits.
-    ///   - failing: wired so `limits.fetch()` fails. Required when the provider has limits.
-    ///   - fileEvents: the fake the activity source watches through. Required when the provider has activity.
-    ///   - fileReader: the fake the activity source reads through. Required when the provider has activity.
+    ///   - neverFinishing: wired so `limits.fetch()` never finishes. Required for polled limits.
+    ///   - failing: wired so `limits.fetch()` fails. Required for polled limits.
+    ///   - fileEvents: the fake watched by file-based pushes or activity.
+    ///   - fileReader: the fake read by file-based pushes or activity.
     ///   - readRoots: the folders its spec section lets it read, its own `AppPaths.providerFolder` included.
     public static func check(
         _ provider: any UsageProvider,
@@ -32,10 +32,15 @@ public enum ProviderConformance {
     ) async {
         checkDescriptor(of: provider, at: sourceLocation)
         if let limits = provider.limits {
+            let pushOnly = provider.descriptor.limitsPolicy == nil && neverFinishing == nil && failing == nil
+            let start = fileReader?.reads.count ?? 0
             await checkLimits(
                 limits, of: provider.descriptor.id, neverFinishing: neverFinishing?.limits, failing: failing?.limits,
-                at: sourceLocation
+                pushOnly: pushOnly, at: sourceLocation
             )
+            if pushOnly, !readRoots.isEmpty {
+                await checkFiles(fileEvents, fileReader, since: start, readRoots: readRoots, at: sourceLocation)
+            }
         }
         if let activity = provider.activity {
             await checkActivity(
@@ -58,7 +63,7 @@ public enum ProviderConformance {
 
     private static func checkLimits(
         _ limits: any LimitsSource, of id: ProviderID, neverFinishing: (any LimitsSource)?,
-        failing: (any LimitsSource)?, at location: SourceLocation
+        failing: (any LimitsSource)?, pushOnly: Bool, at location: SourceLocation
     ) async {
         func checkReport(_ report: LimitsReport) {
             #expect(report.provider == id, sourceLocation: location)
@@ -73,10 +78,22 @@ public enum ProviderConformance {
             #expect(error is SourceError, "untyped error \(error)", sourceLocation: location)
         }
 
-        do { checkReport(try await limits.fetch()) } catch { checkFailure(error) }
+        if !pushOnly {
+            do { checkReport(try await limits.fetch()) } catch { checkFailure(error) }
+        }
         let pushed = limits.pushedUpdates()
-        if let report = await withTimeout(.seconds(2), { await pushed.first { _ in true } }) { checkReport(report) }
+        if let report = await withTimeout(.seconds(2), { await pushed.first { _ in true } }) {
+            checkReport(report)
+        } else if pushOnly {
+            Issue.record("missing initial push", sourceLocation: location)
+        }
 
+        if pushOnly {
+            let consumer = Task { for await _ in pushed {} }
+            consumer.cancel()
+            await consumer.value
+            return
+        }
         guard let failing, let neverFinishing else {
             Issue.record("limits need the neverFinishing and failing wirings", sourceLocation: location)
             return
@@ -102,24 +119,32 @@ public enum ProviderConformance {
         _ activity: any ActivitySource, of id: ProviderID, fileEvents: FakeFileEvents?, fileReader: FakeFileReader?,
         readRoots: [URL], at location: SourceLocation
     ) async {
-        guard let fileEvents, let fileReader else {
-            Issue.record("activity needs the fileEvents and fileReader fakes", sourceLocation: location)
-            return
-        }
+        let start = fileReader?.reads.count ?? 0
         let stream = activity.reports()
         let report = await withTimeout(.seconds(2)) { await stream.first { _ in true } }
         #expect(report?.provider == id, "no initial activity report of its own", sourceLocation: location)
 
-        let reads = fileReader.reads
+        let consumer = Task { for await _ in stream {} }
+        consumer.cancel()
+        await consumer.value
+        await checkFiles(fileEvents, fileReader, since: start, readRoots: readRoots, at: location)
+    }
+
+    private static func checkFiles(
+        _ fileEvents: FakeFileEvents?, _ fileReader: FakeFileReader?, since start: Int, readRoots: [URL],
+        at location: SourceLocation
+    ) async {
+        guard let fileEvents, let fileReader else {
+            Issue.record("file source needs the fileEvents and fileReader fakes", sourceLocation: location)
+            return
+        }
+        let reads = fileReader.reads.dropFirst(start)
         #expect(!reads.isEmpty, "no reads through FileReading before the first report", sourceLocation: location)
         func components(_ url: URL) -> [String] { url.standardizedFileURL.resolvingSymlinksInPath().pathComponents }
         let roots = readRoots.map(components)
         let outside = reads.filter { read in !roots.contains { components(read).starts(with: $0) } }
         #expect(outside.isEmpty, "read outside its roots: \(outside.map(\.path))", sourceLocation: location)
 
-        let consumer = Task { for await _ in stream {} }
-        consumer.cancel()
-        await consumer.value
         let released = await withTimeout(.seconds(2)) { () -> Bool? in
             while fileEvents.activeStreams > 0 { try? await Task.sleep(for: .milliseconds(10)) }
             return true

@@ -65,6 +65,6 @@ public protocol FileEvents: Sendable {
 public protocol FileReading: Sendable {
     /// Everything under `folder`, recursively; `nil` when it cannot be listed.
     func enumerator(at folder: URL) -> FileManager.DirectoryEnumerator?
-    func handle(forReadingFrom file: URL) throws -> FileHandle
+    func handle(forReadingFrom file: URL, followingSymlinks: Bool) throws -> FileHandle
     func contents(of file: URL) throws -> Data
 }

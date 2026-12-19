@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-19
 aliases: [ADR-019]
 tags: [core, scheduling, app]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling]

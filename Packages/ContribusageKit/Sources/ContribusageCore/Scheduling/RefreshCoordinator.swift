@@ -159,9 +159,17 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     }
 
     /// Wake, sleep, network and Low Power Mode changes (SPEC §12 rules 1 to 3).
-    public func update(_ conditions: ScheduleConditions) {
+    public func update(_ conditions: ScheduleConditions) async {
+        let woke = conditions.lastWake != nil && conditions.lastWake != self.conditions.lastWake
         self.conditions = conditions
         if loop != nil { reschedule() }
+        if woke { await rescanPushes() }
+    }
+
+    private func rescanPushes() async {
+        for provider in await registry.enabledProviders() where provider.descriptor.limitsPolicy == nil {
+            await provider.limits?.rescan()
+        }
     }
 
     /// Manual refresh (SPEC §12 rule 4): a source within its `manualFloor` runs once the floor has passed.
@@ -170,6 +178,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             record(provider.descriptor.id).manual = true
         }
         github.manual = true
+        await rescanPushes()
         await runDue()
         if loop != nil { reschedule() }
     }
@@ -185,8 +194,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         records = [:]
         github = Record()
         persist()
-        await runDue()
-        if loop != nil { reschedule() }
+        await refreshNow()
     }
 
     /// SPEC §12 "token changed": GitHub starts over, and the old account's data leaves `state.json`. A fetch still
@@ -351,20 +359,44 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         }
         for provider in enabled where pushes[provider.descriptor.id] == nil {
             guard let source = provider.limits else { continue }
-            let descriptor = provider.descriptor
-            pushes[descriptor.id] = Task {
-                for await report in source.pushedUpdates() { await self.received(report, descriptor) }
+            let watchedSince = time.now
+            pushes[provider.descriptor.id] = Task {
+                for await report in source.pushedUpdates() {
+                    guard !Task.isCancelled else { break }
+                    await self.received(report, from: provider, watchedSince: watchedSince)
+                }
             }
         }
     }
 
-    /// A pushed report counts as a success: shown as `push`, persisted and planned like a fetched one.
-    private func received(_ report: LimitsReport, _ descriptor: ProviderDescriptor) async {
+    /// A replayed observation cannot make cached data younger or roll it back, and one made before `watchedSince` is
+    /// history that never alerts (SPEC §8.5.4).
+    private func received(_ report: LimitsReport, from provider: any UsageProvider, watchedSince: Date) async {
+        let descriptor = provider.descriptor
         let record = record(descriptor.id)
-        let snapshot = Snapshot(value: report, fetchedAt: time.now, origin: .push)
+        if descriptor.limitsPolicy == nil && report.windows.isEmpty {
+            guard record.snapshot == nil else { return }
+            let availability = await registry.availability(of: provider)
+            guard !Task.isCancelled else { return }
+            let state = SourceState<LimitsReport>.notConfigured(
+                availability == .notInstalled ? .toolNotInstalled : .noLocalLimits)
+            record.state = state
+            await onUpdate(descriptor.id, state)
+            return
+        }
+        var alerts = true
+        if let observed = report.observedAt {
+            alerts = observed > watchedSince
+            if let previous = record.snapshot {
+                let sameQuota = report.windows == previous.value.windows
+                guard observed > previous.fetchedAt, !sameQuota || report.plan != previous.value.plan else { return }
+                alerts = alerts && !sameQuota  // FR-50: a new plan alone raises no notification.
+            }
+        }
+        let snapshot = Snapshot(value: report, fetchedAt: report.observedAt ?? time.now, origin: .push)
         record.snapshot = snapshot
         persist()
-        await notify(report, descriptor)
+        if alerts { await notify(report, descriptor) }
         record.state = .loaded(snapshot)
         await onUpdate(descriptor.id, .loaded(snapshot))
     }

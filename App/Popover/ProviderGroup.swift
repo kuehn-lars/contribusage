@@ -11,7 +11,9 @@ struct ProviderGroup: View {
         let descriptor = group.descriptor
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(
-                title: descriptor.displayName, symbolName: descriptor.symbolName,
+                title: group.title,
+                spokenTitle: group.plan.map { String(localized: "\(descriptor.displayName), \($0) plan") },
+                icon: descriptor.icon,
                 fetchedAt: group.limits?.snapshot?.fetchedAt)
             ForEach(appState.layout.shownSections(of: group.id), id: \.self) { section in
                 switch section {
@@ -19,7 +21,7 @@ struct ProviderGroup: View {
                     if let limits = group.limits {
                         SectionStateView(
                             state: limits, displayName: descriptor.displayName,
-                            staleAfter: descriptor.limitsPolicy?.staleAfter, placeholder: .placeholder(descriptor.id),
+                            staleAfter: descriptor.limitsStaleAfter, placeholder: .placeholder(descriptor.id),
                             retry: appState.refresh,
                             content: { LimitsSection(report: $0, descriptor: descriptor) })
                     }
@@ -59,10 +61,11 @@ struct LimitsSection: View {
                             Capsule().fill(color(percent)).frame(width: proxy.size.width * min(percent, 100) / 100)
                         }
                     }
-                if let resetsAt = window.resetsAt, let resetText = window.resetText(at: now) {
+                if let resetText = window.resetText(at: now, pushOnly: descriptor.limitsPolicy == nil) {
                     Text(resetText).font(.caption).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .trailing)
-                        .help(resetsAt.formatted(.dateTime.weekday().day().month().hour().minute()))  // US-2
+                        .help(
+                            window.resetsAt?.formatted(.dateTime.weekday().day().month().hour().minute()) ?? resetText)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -84,7 +87,8 @@ struct LimitsSection: View {
                 String(localized: "\(Int(window.usedPercent)) percent used")
             }
         return [
-            descriptor.displayName, descriptor.toolText(window.label), used, window.resetText(at: now, width: .wide),
+            descriptor.displayName, descriptor.toolText(window.label), used,
+            window.resetText(at: now, pushOnly: descriptor.limitsPolicy == nil, width: .wide),
         ].compactMap(\.self)
             .joined(separator: ", ")
     }

@@ -73,9 +73,9 @@ public final class FakeFileReader: FileReading {
         return LiveFileReader().enumerator(at: folder)
     }
 
-    public func handle(forReadingFrom file: URL) throws -> FileHandle {
+    public func handle(forReadingFrom file: URL, followingSymlinks: Bool) throws -> FileHandle {
         record(file)
-        return try LiveFileReader().handle(forReadingFrom: file)
+        return try LiveFileReader().handle(forReadingFrom: file, followingSymlinks: followingSymlinks)
     }
 
     public func contents(of file: URL) throws -> Data {

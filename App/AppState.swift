@@ -13,6 +13,10 @@ import Observation
         var limits: SourceState<LimitsReport>?
         var activity: SourceState<ActivityReport>?
         var id: ProviderID { descriptor.id }
+        /// FR-50: the plan of the shown limits.
+        var plan: String? { limits?.snapshot?.value.plan }
+        /// US-15: "Codex · Plus", in the group header and Copy.
+        var title: String { plan.map { "\(descriptor.displayName) · \($0)" } ?? descriptor.displayName }
         /// FR-38: the insights the group can show; the Popover tab decides whether it does (FR-44).
         var insights: Insights? {
             descriptor.capabilities.contains(.insights) ? limits?.snapshot?.value.insights : nil
@@ -143,8 +147,6 @@ import Observation
     }
 
     /// FR-46: what the menu bar label uses: GitHub's value, and the activity its heatmap styles draw (FR-51).
-    // ponytail: read when a setting changes, so a heatmap does not follow `highest` to another provider's window as
-    // limits arrive; re-apply the demand on new limits once a second provider exists (T-5.17).
     private var menuBarSources: Set<BlockID> {
         let heatmap = menuBarHeatmapSources(menuBarLabel(at: time.now), style: menuBarStyle)
         return Set(heatmap).union(resolvedMenuBarMode.usesGitHub ? [.github] : [])
@@ -192,7 +194,7 @@ import Observation
                 await coordinator.update(conditions)
                 if conditions.lastWake != lastWake {
                     lastWake = conditions.lastWake
-                    state.rescanActivity()
+                    state.rescanActivity(onWake: true)
                 }
             }
         }
@@ -217,8 +219,16 @@ import Observation
         rescanActivity()
     }
 
-    private func rescanActivity() {
-        for activity in activities.values { Task { await activity.source.rescan() } }
+    private func rescanActivity(onWake: Bool = false) {
+        for (id, activity) in activities {
+            // The coordinator already rescans limits on wake. A shared reader only needs one pass.
+            if onWake, let limits = registry?.providers.first(where: { $0.descriptor.id == id })?.limits,
+                limits as AnyObject === activity.source as AnyObject
+            {
+                continue
+            }
+            Task { await activity.source.rescan() }
+        }
     }
 
     /// FR-2, US-12: a disabled provider watches nothing and the coordinator skips it; its group leaves the popover.
@@ -245,7 +255,7 @@ import Observation
 
     /// FR-46: activity is watched as long as a task consumes its stream (ADR-016); applying the same demand twice
     /// changes nothing.
-    private func applyDemand() {
+    func applyDemand() {
         let demand = layout.demand(on: on, menuBar: menuBarSources)
         for (id, activity) in activities where !demand.activity.contains(id) {
             activity.watch.cancel()

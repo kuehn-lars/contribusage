@@ -24,8 +24,12 @@ enum MenuBarArt {
         if style != .ring {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
         }
-        let badge = label.badge.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }?
-            .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
+        let logo: NSImage? = if case .provider(let id)? = label.source { NSImage(named: id.rawValue) } else { nil }
+        let badge = label.badge.flatMap { symbol in
+            logo
+                ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
+        }
         let badgeWidth = badge.map { $0.size.width + gap } ?? 0
         let textWidth = attributed.length == 0 ? 0 : ceil(attributed.size().width)
         let glyphWidth = glyph.width + (glyph.width > 0 && textWidth > 0 ? gap : 0)

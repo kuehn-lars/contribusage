@@ -31,7 +31,11 @@ private struct ProviderSection: View {
             Toggle(
                 isOn: Binding(get: { enabled }, set: { on in Task { await appState.setEnabled(descriptor.id, on) } })
             ) {
-                Label(descriptor.displayName, systemImage: descriptor.symbolName)
+                Label {
+                    Text(descriptor.displayName)
+                } icon: {
+                    descriptor.icon
+                }
                 Text(availability.map(Self.text) ?? String(localized: "Checking…"))
             }
             if let claudeCode = provider as? ClaudeCodeProvider {

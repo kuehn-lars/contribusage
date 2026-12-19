@@ -26,7 +26,7 @@ extension AppState {
     /// A provider group's lines: its header, then the sections the Popover tab shows, in its order.
     private func statistics(of group: ProviderGroupState, at now: Date) -> [String] {
         let name = group.descriptor.displayName
-        return [header(name, group.limits?.snapshot?.fetchedAt)]
+        return [header(group.title, group.limits?.snapshot?.fetchedAt)]
             + layout.shownSections(of: group.id).flatMap { section -> [String] in
                 switch section {
                 case .limits:
@@ -34,7 +34,7 @@ extension AppState {
                         report.windows.map { window in
                             [
                                 "\(group.descriptor.toolText(window.label)): \(window.percentText(at: now))",
-                                window.resetText(at: now),
+                                window.resetText(at: now, pushOnly: group.descriptor.limitsPolicy == nil),
                             ]
                             .compactMap(\.self).joined(separator: " · ")
                         }
@@ -82,6 +82,7 @@ extension AppState {
         for group in providers {
             lines += ["", "\(group.descriptor.displayName): \(enabledIDs.contains(group.id) ? "enabled" : "disabled")"]
             if let limits = group.limits { lines.append("Limits: \(limits.diagnostics)") }
+            if let plan = group.plan { lines.append("Plan: \(plan)") }
             if let activity = group.activity {
                 lines.append("Activity: \(activity.diagnostics)")
                 if let report = activity.snapshot?.value { lines.append("Skipped lines: \(report.skippedLines)") }

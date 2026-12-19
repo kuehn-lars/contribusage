@@ -57,6 +57,8 @@ struct NotConfiguredView: View {
             Text(note).foregroundStyle(.secondary)
         case .noLocalData:
             Text("No \(displayName) sessions found on this Mac").foregroundStyle(.secondary)
+        case .noLocalLimits:
+            Text("Limits will appear when \(displayName) records usage on this Mac.").foregroundStyle(.secondary)
         case .githubTokenMissing:
             SettingsButton(title: "Connect GitHub", tab: .github)
         }
@@ -117,16 +119,28 @@ struct ErrorLine: View {
     }
 }
 
+extension ProviderDescriptor {
+    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042).
+    var icon: Image { NSImage(named: id.rawValue) == nil ? Image(systemName: symbolName) : Image(id.rawValue) }
+}
+
 /// Symbol, title, an optional subtitle and the age of the section's data (SPEC §11.2).
 struct SectionHeader: View {
     let title: String
-    let symbolName: String
+    /// What VoiceOver reads when the title needs more words.
+    var spokenTitle: String?
+    let icon: Image
     var subtitle: String?
     let fetchedAt: Date?
 
     var body: some View {
         HStack {
-            Label(title, systemImage: symbolName).font(.headline).accessibilityAddTraits(.isHeader)
+            Label {
+                Text(title)
+            } icon: {
+                icon
+            }.font(.headline)
+                .accessibilityLabel(spokenTitle ?? title).accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(.secondary) }
             Spacer()
             if let fetchedAt { AgeText(fetchedAt: fetchedAt).font(.caption).foregroundStyle(.secondary) }
@@ -144,9 +158,12 @@ struct AgeText: View {
         if age < 60 {
             Text("updated just now")
         } else {
-            let units = Duration.seconds(age).formatted(
+            let duration = Duration.seconds(age)
+            let units = duration.formatted(
                 .units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 1))
-            Text("updated \(units) ago")
+            let spoken = duration.formatted(
+                .units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
+            Text("updated \(units) ago").accessibilityLabel("updated \(spoken) ago")
         }
     }
 }

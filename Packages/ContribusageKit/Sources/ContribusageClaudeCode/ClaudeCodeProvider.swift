@@ -96,18 +96,35 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
         } catch {
             throw SourceError.io(error.localizedDescription)
         }
-        let result = try await run()
+        let result = try await run(["-p", "/usage", "--no-session-persistence"], timeout: .seconds(30))
         lastProbe = result
-        return try report(from: result)
+        var report = try report(from: result)
+        report.plan = try await plan()
+        return report
+    }
+
+    /// FR-50, SPEC §8.1.6: the plan `claude auth status` names. Its output also holds the account's email and
+    /// organization, so only this one field is decoded and nothing is kept or logged. A failure leaves the plan unknown.
+    private func plan() async throws -> String? {
+        struct Status: Decodable { let subscriptionType: String? }
+        do {
+            let result = try await run(["auth", "status"], timeout: .seconds(10))
+            let name = try JSONDecoder().decode(Status.self, from: Data(result.stdout.utf8)).subscriptionType
+            return name.flatMap { $0.wholeMatch(of: /[a-z]{1,20}/) == nil ? nil : $0.capitalized }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return nil
+        }
     }
 
     /// A launch failure means the path stopped working, for example after an update moved it: locate once more (FR-6).
-    private func run() async throws -> ProcessResult {
+    private func run(_ arguments: [String], timeout: Duration) async throws -> ProcessResult {
         for _ in 1...2 {
             guard let claude = await located() else { throw SourceError.toolNotFound }
             let request = ProcessRequest(
-                executable: claude.executable, arguments: ["-p", "/usage", "--no-session-persistence"],
-                workingDirectory: probeFolder, environment: claude.environment, timeout: .seconds(30))
+                executable: claude.executable, arguments: arguments, workingDirectory: probeFolder,
+                environment: claude.environment, timeout: timeout)
             do {
                 return try await runner.run(request)
             } catch let error where !(error is SourceError || error is CancellationError) {

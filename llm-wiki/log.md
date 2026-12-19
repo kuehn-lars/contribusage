@@ -1,6 +1,6 @@
 ---
 type: log
-updated: 2026-10-04
+updated: 2026-12-19
 ---
 # Log
 
@@ -439,3 +439,47 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] docs | Shorter AGENTS.md
 - `AGENTS.md` cut to spec-driven development, llm-wiki and commands. The hard rules stay in SPEC §2; `wiki.sh` defines the page types and statuses it checks.
 - References in SPEC Appendix B, [[guides/llm-wiki-tooling]], [[architecture/repo-map]] and the research template adjusted.
+
+## [2026-12-19] spec | Draft Codex provider
+
+- Verified the two-window limits shape and token metadata through local rollouts, and cross-checked the limits shape with the official App Server.
+- Added the post-v1 provider draft, the proposed [[decisions/0041-codex-local-usage-metadata]] and research tasks for Pro and activity edge cases.
+
+## [2026-12-19] spec | T-7.1 Codex provider gate
+- Accepted [[decisions/0041-codex-local-usage-metadata]] and recorded the Plus comparison, activity rules and excluded inputs in [[research/r-7-8-codex-rollouts]].
+- Added field-only 0.179.0 fixtures with synthetic values before implementation.
+
+## [2026-12-19] feat | Codex limits in the menu bar and popover
+- [[modules/app]] registers Codex and uses the observation age for push-only limits. Reset text and VoiceOver distinguish elapsed windows from unavailable reset times. The CI catalog check includes the provider.
+
+## [2026-12-19] feat | Local limits in the coordinator
+- [[modules/core]] preserves the source observation time across restart, tracks missing samples separately from absent tools, and reconciles enabled local sources on wake and manual refresh.
+
+## [2026-12-19] feat | Local Codex quota
+- Added [[modules/codex]] and extended [[modules/test-support]] to check push-only readers.
+- Bounded rollover reads and kept incomplete lines on disk in [[modules/core]].
+
+## [2026-12-19] docs | Using Codex
+- Updated the build instructions, provider diagram and [[overview]] for [[modules/codex]]. Documented custom homes, observation age and the limits of local coverage.
+
+## [2026-12-19] feat | Codex alerts, plan and activity
+- [[modules/core]] alerts on dated observations only when they were made while the app watches, and carries an optional plan with the limits report (FR-50). [[modules/app]] shows the plan in the header, Copy and diagnostics.
+- [[modules/codex]] adds activity from the same reader, checked against cumulative counters and merged with the frozen history. NFR-2 and NFR-7 measured on 520 MB of generated rollouts.
+- SPEC §8.5 and FR-50 state the live-observation, plan and fork rules. T-7.2 ticked; T-7.3 waits for a VoiceOver pass.
+
+## [2026-12-19] feat | Claude Code's plan, README with Codex
+- [[modules/claude-code]] reads the plan's name from `claude auth status` ([[research/r-6-claude-plan]], SPEC §8.1.6). T-6.10 ticked, and T-7.3 after the VoiceOver pass.
+- README text and both screenshots show Claude Code and Codex. The screenshots are the real `PopoverView` with mock data, drawn by an uncommitted scratch app.
+
+## [2026-12-19] feat | Provider logos
+- [[modules/app]] shows the Claude and Codex logos in headers, Settings and the menu bar badge. [[decisions/0042-provider-logos]] records the decision and the vendors' terms. SPEC §2.3 amended, README screenshots redrawn with the logos.
+
+## [2026-12-19] docs | README redesign
+- Neutral README with a new header, four simpler images in light and dark, a download button and shorter text. [[guides/readme-design]] holds the rules and how to redraw the images.
+- The trailer video is gone from the README.
+
+## [2026-12-19] feat | App icon matches the mark
+- `App/AppIcon.icon` is the menu bar mark in graphite and orange; the indigo prompt and the spark are gone. [[decisions/0040-app-icon]] revised.
+
+## [2026-12-19] chore | Version 1.1
+- Version 1.1 (2) with Codex, plans, logos and the new icon. Merging to `main` publishes the release ([[decisions/0014-build-and-ci-foundation]]).

@@ -30,13 +30,15 @@ private struct PolledProvider: UsageProvider, LimitsSource {
     func pushedUpdates() -> AsyncStream<LimitsReport> { AsyncStream { $0.finish() } }
 }
 
-private func report(_ id: ProviderID, percent: Double = 5, resetsAt: Date? = nil) -> LimitsReport {
+private func report(
+    _ id: ProviderID, percent: Double = 5, resetsAt: Date? = nil, observedAt: Date? = nil, plan: String? = nil
+) -> LimitsReport {
     LimitsReport(
         provider: id,
         windows: [
             UsageWindow(label: "Week", kind: .weekly, usedPercent: percent, isBelowOne: false, resetsAt: resetsAt)
         ],
-        billingNote: nil, insights: nil, rawOutput: nil)
+        billingNote: nil, insights: nil, rawOutput: nil, observedAt: observedAt, plan: plan)
 }
 
 /// Records fetches and state updates.
@@ -560,4 +562,174 @@ private func isLoading(_ state: SourceState<LimitsReport>) -> Bool {
     #expect(github.fetches == 0)
     await coordinator.setGitHubWanted(true)
     #expect(github.fetches == 1)
+}
+
+private struct LocalProvider: UsageProvider, LimitsSource {
+    let descriptor = ProviderDescriptor(
+        id: a, displayName: "Local", symbolName: "terminal", heatmapHue: .blue, capabilities: .limits,
+        tokenCategories: [], limitsPolicy: nil, limitsStaleAfter: .seconds(1800),
+        toolText: { _ in "Translated week" })
+    var availability = ProviderAvailability.available(version: "1")
+    let updates = AsyncStream.makeStream(of: LimitsReport.self)
+    let rescans = OSAllocatedUnfairLock(initialState: 0)
+
+    var limits: (any LimitsSource)? { self }
+    var activity: (any ActivitySource)? { nil }
+    func detectAvailability() async -> ProviderAvailability { availability }
+    func fetch() async throws -> LimitsReport { throw SourceError.toolNotFound }
+    func pushedUpdates() -> AsyncStream<LimitsReport> { updates.stream }
+    func rescan() async { rescans.withLock { $0 += 1 } }
+}
+
+@Test func datedPushPreservesAgeAcrossRelaunchAndRejectsReplays() async throws {
+    let paths = AppPaths.temporary()
+    let source = LocalProvider()
+    let log = Log()
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50]) },
+        deliver: { _ in Issue.record("historical data must not alert") })
+    let original = report(a, percent: 60, observedAt: start - 2000)
+    source.updates.continuation.yield(original)
+    let first = coordinator([source], paths: paths, log: log, notifications: notes)
+    await first.start()
+    for _ in 0..<200 where log.updates.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    await first.stop()
+    let snapshot = try #require(log.updates.first?.1.snapshot)
+    #expect(snapshot.fetchedAt == start - 2000)
+    #expect(snapshot.isStale(at: start, after: try #require(source.descriptor.limitsStaleAfter)))
+
+    let next = LocalProvider()
+    let relaunched = coordinator([next], paths: paths, log: log, notifications: notes)
+    await relaunched.start()
+    next.updates.continuation.yield(emptyLimits)
+    next.updates.continuation.yield(report(a, percent: 80, observedAt: start - 3000))
+    next.updates.continuation.yield(report(a, percent: 80, observedAt: start - 2000))
+    next.updates.continuation.yield(report(a, percent: 60, observedAt: start - 1000))
+    next.updates.continuation.yield(report(a, percent: 20, observedAt: start))
+    for _ in 0..<200 where log.updates.last?.1.snapshot?.value.windows.first?.usedPercent != 20 {
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    await relaunched.stop()
+    #expect(log.updates.count == 3)
+    #expect(log.updates.last?.1.snapshot?.value.windows.first?.usedPercent == 20)
+    #expect(log.updates.compactMap { $0.1.snapshot?.origin } == [.push, .cache, .push])
+    #expect(log.updates.compactMap { $0.1.snapshot?.fetchedAt } == [start - 2000, start - 2000, start])
+}
+
+private let emptyLimits = LimitsReport(provider: a, windows: [], billingNote: nil, insights: nil, rawOutput: nil)
+
+@Test(arguments: [ProviderAvailability.available(version: "1"), .notInstalled])
+func emptyPushDistinguishesMissingToolFromMissingSample(availability: ProviderAvailability) async throws {
+    let source = LocalProvider(availability: availability)
+    let log = Log()
+    let coordinator = coordinator([source], log: log)
+    source.updates.continuation.yield(emptyLimits)
+    await coordinator.start()
+    for _ in 0..<200 where log.updates.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    await coordinator.stop()
+    guard case .notConfigured(let reason)? = log.updates.first?.1 else {
+        Issue.record("missing availability state")
+        return
+    }
+    #expect(reason == (availability == .notInstalled ? .toolNotInstalled : .noLocalLimits))
+}
+
+@Test func rescanPushOnlySourcesOnWakeManualRefreshAndCacheResetWhileEnabled() async {
+    let source = LocalProvider()
+    let time = FakeTimeSource(now: start)
+    let registry = ProviderRegistry(providers: [source], enabledIDs: [a], time: time)
+    let coordinator = RefreshCoordinator<Int>(
+        registry: registry, paths: .temporary(), time: time, github: nil, onUpdate: { _, _ in })
+    await coordinator.start()
+    await coordinator.update(ScheduleConditions(isOnline: false))
+    #expect(source.rescans.withLock { $0 } == 0)
+    await coordinator.update(ScheduleConditions(isOnline: false, lastWake: start))
+    await coordinator.update(ScheduleConditions(isOnline: false, lastWake: start))
+    #expect(source.rescans.withLock { $0 } == 1)
+    await coordinator.refreshNow()
+    #expect(source.rescans.withLock { $0 } == 2)
+    await coordinator.resetCaches()
+    #expect(source.rescans.withLock { $0 } == 3)
+    await registry.setEnabled(a, false)
+    await coordinator.start()
+    await coordinator.refreshNow()
+    await coordinator.update(ScheduleConditions(lastWake: start + 5))
+    #expect(source.rescans.withLock { $0 } == 3)
+    await coordinator.stop()
+}
+
+/// SPEC §8.5.4: only an observation made while the app watches can alert; FR-15 holds across a restart.
+@Test func datedPushesAlertOnlyOnLiveObservations() async throws {
+    let paths = AppPaths.temporary()
+    let time = FakeTimeSource(now: start)
+    let sent = OSAllocatedUnfairLock(initialState: [String]())
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50, 90], notifyOnReset: true) },
+        deliver: { notes in sent.withLock { $0 += notes.map(\.title) } })
+    let reset = start + 3600
+
+    /// Runs the app until it has shown the last of `reports`.
+    func run(_ reports: [LimitsReport]) async throws {
+        let source = LocalProvider()
+        let log = Log()
+        let coordinator = coordinator([source], paths: paths, time: time, log: log, notifications: notes)
+        await coordinator.start()
+        time.advance(by: .seconds(600))
+        for report in reports { source.updates.continuation.yield(report) }
+        for _ in 0..<200 where log.updates.last?.1.snapshot?.value != reports.last {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        await coordinator.stop()
+        #expect(log.updates.last?.1.snapshot?.value == reports.last)
+    }
+
+    // The initial scan, then a window that has already ended.
+    try await run([
+        report(a, percent: 95, resetsAt: reset, observedAt: start - 60),
+        report(a, percent: 99, resetsAt: start + 60, observedAt: start + 30),
+    ])
+    #expect(sent.withLock { $0 }.isEmpty)
+
+    // Live, then an older one and a replay, which change nothing.
+    let live = report(a, percent: 55, resetsAt: reset, observedAt: start + 700)
+    let late = report(a, percent: 95, resetsAt: reset, observedAt: start + 650)
+    let newest = report(a, percent: 56, resetsAt: reset, observedAt: start + 710)
+    try await run([live, late, live, newest])
+    #expect(sent.withLock { $0 } == ["Local: Translated week at 50 %"])
+
+    // Relaunched: the history stays silent, and so does the threshold already sent in this cycle.
+    try await run([
+        report(a, percent: 96, resetsAt: reset, observedAt: start + 1100),
+        report(a, percent: 57, resetsAt: reset, observedAt: start + 1300),
+    ])
+    #expect(sent.withLock { $0 }.count == 1)
+
+    // A later observation in the next cycle.
+    try await run([report(a, percent: 92, resetsAt: reset + 18_000, observedAt: start + 1900)])
+    #expect(
+        sent.withLock { $0 }.dropFirst() == ["Local: Translated week has reset", "Local: Translated week at 90 %"])
+}
+
+/// FR-50: a new plan with unchanged windows shows, survives a relaunch and sends nothing.
+@Test func aPlanChangeShowsWithoutANotification() async throws {
+    let paths = AppPaths.temporary()
+    let source = LocalProvider()
+    let log = Log()
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50]) },
+        deliver: { _ in Issue.record("a plan change must not alert") })
+    let coordinator = coordinator([source], paths: paths, log: log, notifications: notes)
+    await coordinator.start()
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start - 10, plan: "Plus"))
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start + 10, plan: "Other"))
+    source.updates.continuation.yield(report(a, percent: 80, observedAt: start + 20))
+    for _ in 0..<200 where log.updates.count < 3 { try await Task.sleep(for: .milliseconds(10)) }
+    await coordinator.stop()
+    #expect(log.updates.map { $0.1.snapshot?.value.plan } == ["Plus", "Other", nil])
+}
+
+/// FR-50: a cached report from before the plan field still decodes.
+@Test func limitsReportDecodesWithoutAPlan() throws {
+    let json = #"{"provider":"codex","windows":[]}"#
+    #expect(try JSONDecoder().decode(LimitsReport.self, from: Data(json.utf8)).plan == nil)
 }
