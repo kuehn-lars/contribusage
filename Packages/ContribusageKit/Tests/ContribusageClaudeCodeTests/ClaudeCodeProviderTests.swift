@@ -68,7 +68,7 @@ private func fetch(_ runner: FakeProcessRunner) async throws -> LimitsReport {
     let fake = runner()
     let report = try await fetch(fake)
     #expect(report.windows.map(\.label) == ["Current session"])
-    let probe = try #require(fake.requests.last)
+    let probe = try #require(fake.requests.first { $0.arguments.first == "-p" })
     #expect(probe.executable.path == claude)
     #expect(probe.arguments == ["-p", "/usage", "--no-session-persistence"])
     #expect(probe.workingDirectory.path.hasSuffix("/providers/claude-code/probe"))
@@ -220,4 +220,39 @@ func mapsProbeResult(_ result: ProcessResult, to error: SourceError) async {
     let policy = try #require(provider(runner()).descriptor.limitsPolicy)
     #expect(policy.defaultInterval == .seconds(5 * 60))
     #expect(policy.minimumInterval == .seconds(60))
+}
+
+/// FR-50, SPEC §8.1.6: the plan comes from `claude auth status`, and nothing else of its personal output is kept.
+@Test(arguments: [
+    (#"{"loggedIn":true,"email":"mona@example.com","orgName":"Octo Org","subscriptionType":"pro"}"#, "Pro"),
+    (#"{"subscriptionType":"max"}"#, "Max"),
+    (#"{"loggedIn":true,"subscriptionType":null}"#, nil),
+    (#"{"subscriptionType":"mona@example.com"}"#, nil),
+    ("Login method: Claude Pro Account", nil),
+])
+func readsThePlanFromAuthStatus(output: String, plan: String?) async throws {
+    let fake = runner { request in
+        ProcessResult(exitCode: 0, stdout: request.arguments == ["auth", "status"] ? output : subscription, stderr: "")
+    }
+    let provider = provider(fake)
+    let report = try await provider.fetch()
+    #expect(report.plan == plan)
+    #expect(!report.windows.isEmpty)
+    let status = try #require(fake.requests.last)
+    #expect(status.arguments == ["auth", "status"])
+    #expect(status.workingDirectory.lastPathComponent == "probe")
+    #expect(!(await provider.diagnostics().joined().contains("mona")))
+}
+
+/// The limits do not depend on the plan.
+@Test func aFailingAuthStatusLeavesTheLimits() async throws {
+    let report = try await fetch(
+        runner { request in
+            guard request.arguments == ["auth", "status"] else {
+                return ProcessResult(exitCode: 0, stdout: subscription, stderr: "")
+            }
+            throw SourceError.timedOut
+        })
+    #expect(report.plan == nil)
+    #expect(!report.windows.isEmpty)
 }

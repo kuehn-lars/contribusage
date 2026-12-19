@@ -55,7 +55,7 @@ public struct LimitsReport: Equatable, Sendable, Codable {
     /// Time of the source observation for a replayable push. Undated pushes use the time of delivery.
     public let observedAt: Date?
     /// FR-50: the plan the tool runs on, under the tool's own name; `nil` if not reported or not recognized.
-    public let plan: String?
+    public var plan: String?
 
     public init(
         provider: ProviderID, windows: [UsageWindow], billingNote: String?, insights: Insights?, rawOutput: String?,

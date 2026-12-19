@@ -21,7 +21,7 @@ contribusage promises a few things about safety (see [SPEC §2](SPEC.md#2-consti
 - The GitHub token leaves the Keychain other than in requests to `api.github.com`: into logs, files, diagnostics, the clipboard or another server.
 - Prompt or message text from transcripts is kept, logged or sent anywhere.
 - The app talks to any server other than `api.github.com`.
-- The app runs anything other than what SPEC §14 allows (the resolved `claude` with the arguments in SPEC §8.1.1, and the PATH lookup), or input from a file or another process can change what it runs.
+- The app runs anything other than what SPEC §14 allows (the resolved `claude` with the arguments in SPEC §8.1.1 and §8.1.6, and the PATH lookup), or input from a file or another process can change what it runs.
 - The app reads files outside the roots SPEC §14 declares, or writes outside its own folder without asking you.
 - A downloaded release is not the build CI made from the tagged commit.
 

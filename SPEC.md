@@ -355,7 +355,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 | FR-40 | P3 | "API-equivalent value" estimate from token counts using a user editable price table per provider, clearly labelled as an estimate, hidden by default. It covers the last 7 days: the tokens per category and the estimated money value, priced per model from `ActivityDay.byModel`; a model missing from the price table is counted in tokens and named as unpriced. |
 | FR-41 | P3 | Support a custom Claude config directory chosen in Settings. |
 | FR-42 | P2 | "Copy" button in the popover footer (copy statistics): copies what the popover shows as plain text, in its block order and only the visible sections (FR-44): per provider its limits, activity and, while shown, insights with every period; the heatmap one line per layer with its 26 week total; GitHub's statistics; a section without values its error message, without diagnostics (ADR-030). |
-| FR-50 | P3 | **Plan (after v1).** A provider may report its plan: the tool's own name for it, verbatim (US-15). It comes only from an official interface named in the provider's section 8, never from credential files or Keychain items (section 2); Claude Code's source is open (R-6). The group header, copy statistics (FR-42) and diagnostics (FR-36) show it; without one the header stays as it is. Sections and windows still follow what the provider reports, so the app holds no per plan logic. A plan change raises no notification. The plan travels with the limits report (`LimitsReport.plan`), so it always belongs to the limits shown. Codex reports one (8.5.3). |
+| FR-50 | P3 | **Plan (after v1).** A provider may report its plan: the tool's own name for it, verbatim (US-15). It comes only from an official interface named in the provider's section 8, never from credential files or Keychain items (section 2); Claude Code's is `claude auth status` (8.1.6). The group header, copy statistics (FR-42) and diagnostics (FR-36) show it; without one the header stays as it is. Sections and windows still follow what the provider reports, so the app holds no per plan logic. A plan change raises no notification. The plan travels with the limits report (`LimitsReport.plan`), so it always belongs to the limits shown. Codex reports one (8.5.3). |
 
 ### 5.9 Popover layout and shared heatmap
 
@@ -533,6 +533,14 @@ Schedule policy for the probe: default 5 min, minimum 1 min, maximum 60 min (ADR
 - The `/usage` text is written for humans and is not a documented, stable format. Claude Code updates frequently. The parser is generic and fixture tested so a wording change is detected immediately (principles 4 and 6).
 - Values are as fresh as the last probe. Usage from claude.ai, Claude Desktop or other devices shares the same plan limits and is reflected by the next probe.
 - A probe consumes no plan quota (R-1): `/usage` is a local command with no model turn. Each probe costs about 1.7 s of CPU in the `claude` process, which is why the default is 5 min and 1 min is a choice (ADR-039).
+
+#### 8.1.6 Plan (FR-50)
+
+After a probe that returned limits, the app runs `claude auth status` with the executable, folder and environment of 8.1.1 and a 10 s timeout. It is an official command, makes no model turn and takes about 0.1 s of CPU. It prints JSON by default.
+
+- The plan is `subscriptionType` with its first letter capitalized ("pro" becomes "Pro"). Only a lowercase word of up to 20 letters counts; anything else, `null` and output that is not JSON mean no plan.
+- The output also holds the account's email, organization name and IDs. The app decodes this one field and neither stores, logs nor shows the rest, diagnostics included.
+- A failure leaves the plan out and never affects the limits.
 
 ### 8.2 Claude Code: status line bridge (optional)
 
@@ -1632,7 +1640,7 @@ Each task lists its requirements, dependencies and acceptance. A task is done wh
 - [x] **R-3 Transcripts.** Inspect real files (`ls ~/.claude/projects`, `head -n 5 file.jsonl | jq .`). Confirm roots, field paths, duplicate lines per response, subagent file layout, placeholder models, default `cleanupPeriodDays`. Compare a quick prototype's daily totals with `npx ccusage daily --json`. *Outcome:* section 8.3 confirmed or corrected, fixtures. The ccusage comparison was done 2026-10-02 against the built activity source (8.3.6). Closed 2026-10-04: roots, field paths and de-duplication confirmed by T-4.1 to T-4.7, daily totals within 1 % of ccusage, `<synthetic>` lines carry zero usage and are skipped, `cleanupPeriodDays` defaults to 30 days; 8.3 updated.
 - [ ] **R-4 GitHub details.** Which token type and permissions include private contributions; meaning of `restrictedContributionsCount`; which time zone defines "today" (compare API with the profile page around midnight). *Outcome:* 8.4.2 and 8.4.4 finalized.
 - [ ] **R-5 Probe performance.** `time` a probe in the probe folder; watch Activity Monitor for child processes (user level MCP servers may start even in an empty folder). Check that the resolved `claude` runs natively (`file "$(command -v claude)"`, Activity Monitor "Kind" column shows "Apple"). Evaluate adding `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` to skip MCP startup, adopt only if the output is unchanged. *Outcome:* final argument list in 8.1.1.
-- [ ] **R-6 Plan source.** For Claude Code: `/usage` says only that a subscription is used, not which. Check whether `claude auth status` (an official CLI command) names the plan, in which format, and what personal data it prints that must not be stored or logged; the credential file's fields stay off limits (section 2). Running it from the app extends 8.1.1 and FR-6's argument list, so the outcome is a spec change. For later providers the same question is part of their provider gate (2.4). *Outcome:* FR-50's Claude Code source, or an ADR that it has none. After v1.
+- [x] **R-6 Plan source.** For Claude Code: `/usage` says only that a subscription is used, not which. Check whether `claude auth status` (an official CLI command) names the plan, in which format, and what personal data it prints that must not be stored or logged; the credential file's fields stay off limits (section 2). Running it from the app extends 8.1.1 and FR-6's argument list, so the outcome is a spec change. For later providers the same question is part of their provider gate (2.4). *Outcome:* FR-50's Claude Code source, or an ADR that it has none. After v1. **Answered:** `claude auth status` names it as `subscriptionType` (8.1.6).
 
 ### 17.1 Phase 1: Foundation
 
@@ -1718,7 +1726,7 @@ Order: T-5.13, T-5.14, T-5.15, T-5.16, then T-5.10, T-5.11, T-5.12; T-5.17 and T
 - [ ] **T-6.7** Distribution: Developer ID signing, notarization (`xcrun notarytool`), arm64 only DMG. The DMG came 2026-10-04: CI's `release` job attaches it, ad-hoc signed, to every release, and the README tells users to clear the quarantine flag once. Signing and notarization are deferred to a later stage, for example once the project draws enough users (ADR-006). The name check moved to T-5.18, the icon to T-5.23; CI checks `LSMinimumSystemVersion` 14.0.
 - [x] **T-6.8** CI: `swift test` and the architecture checks on an Apple Silicon macOS runner for every push. Done in Phase 1 (`.github/workflows/ci.yml`, ADR-014). Since 2026-10-04 its `release` job turns a version bump on `main` into the GitHub release `v<MARKETING_VERSION>` once the other jobs pass: tag, generated notes and the ad-hoc signed arm64 DMG with a build provenance attestation (`gh attestation verify`, `SECURITY.md`) (ADR-006).
 - [ ] ~~**T-6.9** Second provider evaluation (research only).~~ Moved to T-5.17.
-- [ ] **T-6.10** Plan display: the plan in the group header, copy statistics and diagnostics. *(FR-50, US-15)* Depends: R-6. After v1; becomes relevant with a second provider whose data differs by plan (T-5.17).
+- [x] **T-6.10** Plan display: the plan in the group header, copy statistics and diagnostics. *(FR-50, US-15)* Depends: R-6. After v1; becomes relevant with a second provider whose data differs by plan (T-5.17).
 
 ### 17.7 Definition of Done
 
@@ -1735,7 +1743,7 @@ Tracking issue [#55](https://github.com/kuehn-lars/contribusage/issues/55).
 
 - [x] **T-7.1** Close the provider gate for the initial supported shapes, review the local metadata decision, record supported versions and check in scrubbed fixtures for R-7 and R-8. Use Plus as the initial plan baseline. Document any capability or plan shape without enough evidence. Commit the gate before implementation. *(§2.4, §8.5, §16.2)*
 - [x] **T-7.2** Build the limits and activity sources behind one provider target. Test both through the provider with controlled files, clock and file events. Cover cumulative deltas, reloads, missing data and watcher lifetime. Extend provider conformance to validate the push-only path without polling fixtures and to assert declared roots for both consumers. *(§8.5, FR-3, FR-25, NFR-17)* Depends: T-7.1.
-- [ ] **T-7.3** Register Codex and wire observation time, window expiry and optional plan through the existing coordinator and UI. Cover provider disablement, the menu bar, popover, heatmap, notifications, copy statistics and diagnostics. Verify cache compatibility, localization, VoiceOver and the extra provider's resource budget. *(FR-2, FR-12 to FR-15, FR-36, FR-42, FR-48, FR-50, NFR-2, NFR-7)* Depends: T-7.2. *Open:* the VoiceOver pass over the Codex group and the shared heatmap; everything else is done.
+- [x] **T-7.3** Register Codex and wire observation time, window expiry and optional plan through the existing coordinator and UI. Cover provider disablement, the menu bar, popover, heatmap, notifications, copy statistics and diagnostics. Verify cache compatibility, localization, VoiceOver and the extra provider's resource budget. *(FR-2, FR-12 to FR-15, FR-36, FR-42, FR-48, FR-50, NFR-2, NFR-7)* Depends: T-7.2.
 
 ---
 
@@ -1758,7 +1766,7 @@ Decisions are recorded as ADR pages in [`llm-wiki/decisions/`](llm-wiki/decision
 | R-5 | Probe duration, child processes, MCP skipping, native execution | 8.1.1 | Open |
 | Q-6 | Availability of the name "contribusage" and final icon | T-5.18 (name), T-5.23 (icon) | Answered: the name is free (T-5.18); the icon is done (T-5.23, ADR-040) |
 | Q-7 | Which AI coding tool becomes the second provider | T-5.17 | Answered: none for v1; Codex CLI after v1 (ADR-037) |
-| R-6 | Which official interface reports a tool's plan; for Claude Code, whether `claude auth status` names it and what else it prints | T-6.10 | Open |
+| R-6 | Which official interface reports a tool's plan; for Claude Code, whether `claude auth status` names it and what else it prints | T-6.10 | Answered: `subscriptionType` in its JSON (8.1.6) |
 | Q-8 | Could Claude Code's `stats-cache.json` (behind `/stats`) fill heatmap days that Claude Code already deleted from its transcripts? It is undocumented, versioned and updated with a lag; not used (ADR-032) | Nothing | Open |
 | R-7 | Which Pro and other plan variants produce usable local observations? Compare fresh CLI rollouts with `/status` or the official read-only RPC, including weekly-only, missing-plan, logged-out and API billing cases. | Claims of support for additional plan variants | Plus matched App Server (0.179.0). Pro and other variants open |
 | R-8 | Which rollouts and lifecycle fields enable accurate daily usage? Verify complete counters, context estimates, repeats, cache writes, forks, archives, disabled persistence, custom homes, retention and incremental watcher cost. | T-7.1 activity and watch rules | 0.179.0 baseline in §8.5.6. Forks, compressed logs, nonzero cache writes and retention remain open. Performance in T-7.3 |

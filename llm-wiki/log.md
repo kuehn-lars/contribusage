@@ -466,3 +466,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 - [[modules/core]] alerts on dated observations only when they were made while the app watches, and carries an optional plan with the limits report (FR-50). [[modules/app]] shows the plan in the header, Copy and diagnostics.
 - [[modules/codex]] adds activity from the same reader, checked against cumulative counters and merged with the frozen history. NFR-2 and NFR-7 measured on 520 MB of generated rollouts.
 - SPEC §8.5 and FR-50 state the live-observation, plan and fork rules. T-7.2 ticked; T-7.3 waits for a VoiceOver pass.
+
+## [2026-12-19] feat | Claude Code's plan, README with Codex
+- [[modules/claude-code]] reads the plan's name from `claude auth status` ([[research/r-6-claude-plan]], SPEC §8.1.6). T-6.10 ticked, and T-7.3 after the VoiceOver pass.
+- README text and both screenshots show Claude Code and Codex. The screenshots are the real `PopoverView` with mock data, drawn by an uncommitted scratch app.
