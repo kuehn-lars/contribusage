@@ -14,7 +14,7 @@ Found a security problem? Please report it privately, as described in the [secur
 
 ## Build and run
 
-You need a Mac with Apple Silicon and Xcode 26 or later. To run the app against real data, also [Claude Code](https://code.claude.com), logged in.
+You need a Mac with Apple Silicon and Xcode 26 or later. To run the app against real data, use local Codex sessions or [Claude Code](https://code.claude.com), logged in.
 
 ```bash
 git clone https://github.com/<you>/contribusage.git && cd contribusage
@@ -33,7 +33,7 @@ swift test --package-path Packages/ContribusageKit -Xswiftc -warnings-as-errors
 ## Find your way around
 
 - `App/` is the SwiftUI app: views and wiring.
-- `Packages/ContribusageKit/` holds the logic and its tests: `ContribusageCore` (models, scheduling, storage), `ContribusageClaudeCode`, `ContribusageGitHub`, and `ContribusageTestSupport` (fakes for tests).
+- `Packages/ContribusageKit/` holds the logic and its tests: `ContribusageCore` (models, scheduling, storage), `ContribusageClaudeCode`, `ContribusageCodex`, `ContribusageGitHub`, and `ContribusageTestSupport` (fakes for tests).
 - [`SPEC.md`](SPEC.md) describes what the app should do, with numbered requirements and a task list in §17. It's long; search it rather than reading it whole.
 - [`llm-wiki/`](llm-wiki/) explains how it's built and why: a page per module, the design decisions, research notes. [`overview.md`](llm-wiki/overview.md) is a good start.
 

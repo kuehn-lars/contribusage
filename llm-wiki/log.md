@@ -458,3 +458,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] feat | Local Codex quota
 - Added [[modules/codex]] and extended [[modules/test-support]] to check push-only readers.
 - Bounded rollover reads and kept incomplete lines on disk in [[modules/core]].
+
+## [2026-12-19] docs | Using Codex
+- Updated the build instructions, provider diagram and [[overview]] for [[modules/codex]]. Documented custom homes, observation age and the limits of local coverage.

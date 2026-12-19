@@ -1,7 +1,7 @@
 ---
 type: overview
 status: active
-updated: 2026-09-29
+updated: 2026-12-19
 tracks: []
 tags: [hub]
 ---
@@ -17,13 +17,14 @@ Where work stands: the task checkboxes in SPEC §17 and the latest entries in [[
 - **`AGENTS.md`: the protocol.** How every agent orients in the vault, works against the spec and records the result.
 
 ## System at a glance
-Dependency direction: `ContribusageClaudeCode → ContribusageCore ← ContribusageGitHub`. The app depends on all three and is the only place providers are registered (SPEC §9.1).
+Claude Code, Codex and GitHub each depend only on the core. The app depends on all four and is the only place providers are registered (SPEC §9.1).
 
 | Target | Page | Role |
 |---|---|---|
 | App | [[modules/app]] | SwiftUI shell: menu bar, popover, Settings |
 | `ContribusageCore` | [[modules/core]] | Provider-neutral models, scheduling, persistence, seams |
 | `ContribusageClaudeCode` | [[modules/claude-code]] | The v1 provider: `/usage` probe and transcripts |
+| `ContribusageCodex` | [[modules/codex]] | Local limits and activity from rollout metadata |
 | `ContribusageGitHub` | [[modules/github]] | Contribution calendar and statistics |
 | `ContribusageTestSupport` | [[modules/test-support]] | Fakes, `FakeProvider`, conformance suite |
 

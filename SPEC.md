@@ -189,7 +189,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 *As a user close to a limit, I want to see when each window resets.*
 
 - **Given** a usage window with a reset time, **then** the popover shows a progress bar, the percentage, a relative countdown ("resets in 2 h 10 min") and the absolute local time on hover ("Mon 28 Sep, 04:09").
-- **Given** the reset time has passed, **then** the window is shown as "reset, refreshing…" and a refresh of that provider's limits is scheduled immediately (subject to the minimum interval).
+- **Given** the reset time has passed, **then** the window is shown as "reset, refreshing…" for polled limits and a refresh is scheduled immediately (subject to the minimum interval). Push-only limits show “reset, usage unknown” until the next observation.
 - Reset times from the Claude Code output (which includes an IANA time zone) are converted to the Mac's current time zone for display.
 
 ### US-3 (P2): Get warned before hitting a limit
@@ -291,7 +291,7 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 | FR-8 | P1 | **Parse limits.** Extract every usage window line generically (grammar in [8.1.3](#813-parsing-rules)). Keep label text exactly as printed so new windows appear without code changes. Also extract: subscription status line, insights block (structured, P-11), raw output. |
 | FR-9 | P1 | **Unparseable output.** If a probe exits 0 but yields zero windows, the Claude Code limits state becomes `unparseable`, the previous snapshot is kept (marked stale), and the popover offers "Show raw output". |
 | FR-10 | P1 | **Persist.** The last successful limits snapshot per provider is persisted and shown immediately on app launch (marked stale if older than the threshold). |
-| FR-11 | P1 | **Reset handling.** When `now >= resetsAt` for a window, display it as "reset" (0 % is not assumed, the value is unknown until the next refresh) and schedule a refresh respecting the minimum interval. |
+| FR-11 | P1 | **Reset handling.** When `now >= resetsAt` for a window, display it as "reset" (0 % is not assumed, the value is unknown until the next refresh) and schedule a refresh respecting the minimum interval for polled sources. Push-only sources wait for the next observation. |
 
 ### 5.3 Menu bar
 
@@ -609,9 +609,9 @@ The history store implementation is generic (core), keyed by provider ID, so fut
 
 #### 8.3.5 Incremental reading
 
-Per file keep: `path, fileResourceIdentifier (or inode), size, offset, pendingPartialLine`.
+Track each path by device, inode and byte offset. Leave a partial line on disk until it is complete.
 
-- Size grew and identity unchanged: read from `offset`, split on `\n`, keep an incomplete last line as `pendingPartialLine`.
+- Size grew and identity unchanged: read from `offset`, split on `\n`, and stop the saved offset at the start of an incomplete line. The bounded reader discards an oversized record through its next newline.
 - Identity changed or size shrank: drop the file's entries from the live index and rescan it from 0.
 - File deleted: drop from live index (frozen history is unaffected).
 
@@ -682,6 +682,8 @@ OpenAI's terms restrict programmatic extraction of data or output from its servi
 | App Server `account/read` and `account/rateLimits/read` | Official protocol; the installed CLI marks App Server experimental | Manual research only. The limits RPC can perform an authenticated network request. |
 | Hooks and `codex exec --json` | Official interfaces | Hooks require user configuration and supply no equivalent usage stream in the surveyed schema. Exec starts a turn. |
 
+The reader skips records larger than 1 MiB and bounds each pass by file size at open. The provider has no polling interface. Calling `fetch()` returns the provider-specific error `push-only`.
+
 Read only declared rollout roots, reject traversal outside them and skip unrelated files and symlinks. Use an allowlist of fields for limits, activity and diagnostics. Do not retain, log, display or include raw JSONL in diagnostics, even on a parse failure. [Codex App Server protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), [OpenAI usage guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 #### 8.5.3 Parsing and mapping
@@ -690,6 +692,11 @@ Read only declared rollout roots, reject traversal outside them and skip unrelat
 - Map 300 minutes to `session`, 10,080 to `weekly` and other valid durations to `other`. Generate stable window labels for settings and notification keys and localize the titles using the String Catalog. Use the reported used percentage and Unix-second reset time. Omit unusable windows and show an unavailable reset time when only that field is missing. Deduplicate identical windows and observations. A repeated quota payload carries no independent freshness signal, so it leaves the last distinct observation time intact.
 - Plus is the initial verified plan shape, with five-hour and weekly windows and a `plus` plan marker. OpenAI currently documents a weekly shared allowance for Pro with no five-hour limit for that allowance. The local Pro wire shape and plan marker are open (R-7). Other plans use whatever valid windows their local snapshots carry. The plan marker, if recognized and present in the selected observation, flows through an optional limits-report field for FR-50. Unknown or absent plans have no badge. Keep plan identity separate from quota and omit personal or workspace identifiers. [OpenAI's Pro tier guide](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers).
 - For activity, validate token deltas against the per-rollout cumulative counters. Repeated counters contribute nothing. Validate the first sample, resets, forks and counter discontinuities with fixtures before accepting them. Skip ambiguous usage and context-estimate records with a positive total and no usable input or output breakdown. Use input less cached input, cached input as cache read, and output once including its reasoning subset. Use the usage event's local calendar day and its verified turn context for model attribution. Leave unattributable tokens in the daily total. Determine unique user turns and active sessions from fixture-backed lifecycle markers, with sessions counted once per active local day (R-8). Follow the existing recent activity, history and heatmap behavior (FR-25, FR-48).
+
+| Plan marker | Verified windows | Local activity |
+|---|---|---|
+| `plus` | Five hours and weekly | Available with the lifecycle and usage fields in §8.5.6 |
+| Missing or unverified | Only the valid slots observed, no plan inferred | Same field checks |
 
 #### 8.5.4 Refresh and staleness
 
@@ -733,6 +740,10 @@ flowchart TB
       CLS["Limits: locator, probe, parser, bridge"]
       CAS["Activity: transcript decoder, aggregator"]
     end
+    subgraph CX["ContribusageCodex (provider)"]
+      CXP["CodexProvider"]
+      ROL["Shared rollout reader"]
+    end
     subgraph GHT["ContribusageGitHub"]
       GS["GitHubService"]
     end
@@ -741,6 +752,7 @@ flowchart TB
     CLI["claude CLI"]
     TR["~/.claude/projects/**/*.jsonl"]
     BR["statusline-limits.json"]
+    CR["CODEX_HOME/sessions/**/*.jsonl"]
     GH["api.github.com"]
   end
   MB --> AS
@@ -749,6 +761,10 @@ flowchart TB
   AS --> RC
   RC --> PR
   PR --> CCP
+  PR --> CXP
+  CXP --> ROL
+  ROL --> CR
+  ROL --> SU
   RC --> GS
   RC --> NP
   CCP --> CLS
@@ -763,7 +779,7 @@ flowchart TB
   RC --> PE
 ```
 
-Dependency direction: `ContribusageClaudeCode → ContribusageCore ← ContribusageGitHub`. The app target depends on all three and is the only place where providers are registered.
+The Claude Code, Codex and GitHub targets depend only on `ContribusageCore`. The app target depends on all four and is the only place where providers are registered.
 
 ### 9.2 Responsibilities
 
@@ -827,6 +843,7 @@ public enum NotConfiguredReason: Sendable, Equatable {
     case toolNotInstalled
     case unsupportedPlan(note: String)
     case noLocalData
+    case noLocalLimits
     case githubTokenMissing
 }
 
@@ -886,6 +903,7 @@ public struct ProviderDescriptor: Sendable {
     public let capabilities: ProviderCapabilities
     public let tokenCategories: Set<TokenCategory>
     public let limitsPolicy: SchedulePolicy?    // nil if limits are push only or absent
+    public let limitsStaleAfter: Duration?      // also applies to push-only sources
     public let toolText: @Sendable (String) -> String  // printed text → UI text, default as printed (ADR-033)
 }
 
@@ -914,6 +932,7 @@ public protocol LimitsSource: Sendable {
     func fetch() async throws -> LimitsReport
     /// Updates the source pushes on its own (for Claude Code: the status line bridge). Empty stream if none.
     func pushedUpdates() -> AsyncStream<LimitsReport>
+    func rescan() async                        // reconcile local pushes, default no-op
 }
 
 public protocol ActivitySource: Sendable {   // watching runs while a reports() stream is consumed (ADR-016)
@@ -942,6 +961,7 @@ public struct LimitsReport: Sendable, Codable {
     public let billingNote: String?   // Claude Code: first line of the output
     public let insights: Insights?    // capability `insights`: note, periods of shares and rankings (P-11)
     public let rawOutput: String?     // for "Show raw output" and diagnostics
+    public let observedAt: Date?      // original time when supplied by the source
 }
 
 public struct Insights: Sendable, Codable, Equatable {   // FR-38, P-11
@@ -1051,7 +1071,7 @@ public protocol FileEvents: Sendable {
 
 public protocol FileReading: Sendable {                   // what an activity source lists or reads (16.4, ADR-025)
     func enumerator(at folder: URL) -> FileManager.DirectoryEnumerator?
-    func handle(forReadingFrom file: URL) throws -> FileHandle
+    func handle(forReadingFrom file: URL, followingSymlinks: Bool) throws -> FileHandle
     func contents(of file: URL) throws -> Data
 }
 
@@ -1201,7 +1221,7 @@ The percentage is always shown as text next to the bar. Each heatmap layer draws
 
 - Percent: integers; `<1%` when `isBelowOne`.
 - Tokens: compact notation with the user's locale (`4.2M`, `812K`).
-- Reset text: more than 24 h away → weekday and time ("resets Sun 18:59"); 1 to 24 h → "resets in 2 h 10 min"; under 1 h → "resets in 12 min", never below 1 min; passed → "reset, refreshing…" (US-2) with the percentage shown as "–" (FR-11). Durations use the locale's condensed abbreviated units (en_US: "2 hr 10 min"); VoiceOver gets wide units ("2 hours, 10 minutes").
+- Reset text: more than 24 h away → weekday and time ("resets Sun 18:59"); 1 to 24 h → "resets in 2 h 10 min"; under 1 h → "resets in 12 min", never below 1 min; passed → "reset, refreshing…" (US-2) with the percentage shown as "–" (FR-11). Push-only sources show “reset, usage unknown” after expiry and “reset time unavailable” when the sample lacks a reset time. Durations use the locale's condensed abbreviated units (en_US: "2 hr 10 min"); VoiceOver gets wide units ("2 hours, 10 minutes").
 - Ages: "updated just now", "updated 2 min ago", "updated 3 h ago".
 
 ### 11.6 Settings window
@@ -1329,6 +1349,7 @@ contribusage/
 │       │   │   ├── ClaudeCodeProvider.swift   (descriptor, detection and the probe as its LimitsSource: locate cache, error mapping)
 │       │   │   ├── Limits/           (ClaudeLocator, UsageParser with window classification, StatusLineBridgeReader)
 │       │   │   └── Activity/         (TranscriptLine, TranscriptAggregator, TranscriptRoots)
+│       │   ├── ContribusageCodex/   (provider, local rollout reader, limits and activity)
 │       │   └── ContribusageGitHub/
 │       │       └── (GitHubClient, GitHubService; statistics in `ContributionStats`)
 │       └── Tests/
@@ -1336,6 +1357,8 @@ contribusage/
 │           ├── ContribusageCoreTests/
 │           ├── ContribusageClaudeCodeTests/
 │           │   └── Fixtures/ (usage/, jsonl/)
+│           ├── ContribusageCodexTests/
+│           │   └── Fixtures/ (0.179.0/)
 │           └── ContribusageGitHubTests/
 │               └── Fixtures/ (github/)
 └── scripts/
@@ -1353,7 +1376,7 @@ contribusage/
    - `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`: the app target holds views and wiring only.
 3. Signing & Capabilities: remove **App Sandbox**; keep **Hardened Runtime**; signing "Sign to Run Locally" (no Developer ID, ADR-006).
 4. Info.plist: generated from build settings (`GENERATE_INFOPLIST_FILE`); `INFOPLIST_KEY_LSUIElement = YES` makes the app an agent without a Dock icon. `App/` is a synchronised folder, so files added there join the target without editing the project file.
-5. Create the local package at `Packages/ContribusageKit` (File → New → Package), add it to the project (File → Add Package Dependencies → Add Local…), link `ContribusageCore`, `ContribusageClaudeCode` and `ContribusageGitHub` to the app target.
+5. Create the local package at `Packages/ContribusageKit` (File → New → Package), add it to the project (File → Add Package Dependencies → Add Local…), link `ContribusageCore`, `ContribusageClaudeCode`, `ContribusageCodex` and `ContribusageGitHub` to the app target.
 6. Verify after the first Release build: `lipo -archs .build/xcode/Build/Products/Release/contribusage.app/Contents/MacOS/contribusage` prints `arm64` (NFR-16).
 
 ### 15.4 `Package.swift`
@@ -1368,6 +1391,7 @@ let package = Package(
     products: [
         .library(name: "ContribusageCore", targets: ["ContribusageCore"]),
         .library(name: "ContribusageClaudeCode", targets: ["ContribusageClaudeCode"]),
+        .library(name: "ContribusageCodex", targets: ["ContribusageCodex"]),
         .library(name: "ContribusageGitHub", targets: ["ContribusageGitHub"]),
     ],
     targets: [
@@ -1376,6 +1400,8 @@ let package = Package(
 
         // Providers. Each depends only on the core.
         .target(name: "ContribusageClaudeCode", dependencies: ["ContribusageCore"]),
+
+        .target(name: "ContribusageCodex", dependencies: ["ContribusageCore"], resources: [.process("Resources")]),
 
         // GitHub contributions.
         .target(name: "ContribusageGitHub", dependencies: ["ContribusageCore"]),
@@ -1395,6 +1421,11 @@ let package = Package(
         .testTarget(
             name: "ContribusageClaudeCodeTests",
             dependencies: ["ContribusageClaudeCode", "ContribusageTestSupport"]
+        ),
+        .testTarget(
+            name: "ContribusageCodexTests",
+            dependencies: ["ContribusageCodex", "ContribusageTestSupport"],
+            resources: [.copy("Fixtures")]
         ),
         .testTarget(
             name: "ContribusageGitHubTests",
@@ -1551,10 +1582,10 @@ Scrubbing rule for real fixtures: replace user names, paths, prompt text and ids
 - Declared capabilities match the sources the provider exposes (`limits` ↔ `limits != nil`, `activity` ↔ `activity != nil`).
 - Every `LimitsReport` and `ActivityReport` carries the provider's own ID.
 - Every window has a kind; percentages are finite and not negative.
-- `fetch()` honours cancellation within 2 s (fake process runner that never finishes).
+- For polled sources, `fetch()` honours cancellation within 2 s (fake process runner that never finishes). Test a push-only source through `pushedUpdates()` without polling fixtures.
 - Failures surface as `SourceError`, never as crashes or untyped errors.
 - Cancelling the consumer of `reports()` releases all file watching (fake `FileEvents` reports zero active streams).
-- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the FR-22 roots plus the provider's own folder). Not covered: child processes, writes, and limits-side reads such as the locator's look at the `claude` executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
+- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity or local push-only limits report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the roots in the provider’s §8 contract plus its own storage folder). Not covered: child processes, writes, and polled limits reads such as the locator's look at the `claude` executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
 
 `FakeProvider` intentionally differs from Claude Code: only one window of kind `weekly`, limits delivered only via `pushedUpdates()`, token categories `input` and `output` only.
 

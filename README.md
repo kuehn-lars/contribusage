@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/Swift-6-F05138?style=plastic&logo=swift&logoColor=white" alt="Swift 6">
   <img src="https://img.shields.io/badge/UI-SwiftUI-0a84ff?style=plastic" alt="SwiftUI">
   <img src="https://img.shields.io/badge/agent-Claude%20Code-ff9f1a?style=plastic" alt="Supports Claude Code">
+  <img src="https://img.shields.io/badge/agent-Codex-008080?style=plastic" alt="Supports Codex">
   <img src="https://img.shields.io/badge/telemetry-none-34c759?style=plastic" alt="No telemetry">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5a5ed0?style=plastic" alt="MIT License"></a>
   <a href="https://github.com/kuehn-lars/contribusage/releases"><img src="https://img.shields.io/github/v/release/kuehn-lars/contribusage?include_prereleases&style=plastic&color=8e8e93" alt="Latest release"></a>
@@ -36,7 +37,7 @@ https://github.com/user-attachments/assets/165a451c-b7fc-475a-a722-0c8e4cffb3e1
 ## Highlights
 
 - **Limits.** Every usage window your coding agent reports, such as the current session and the current week, with its percentage and the time it resets. Bars turn orange at 70 % and red at 90 %.
-- **Activity.** Requests, sessions and tokens for today and the last seven days, read from the transcripts Claude Code already writes, plus the insights it prints with `/usage`.
+- **Activity.** Requests, sessions and tokens for today and the last seven days, from local Claude Code and Codex sessions. Claude Code also supplies insights through `/usage`.
 - **Combined heatmap.** Your agent's daily activity and your GitHub contribution calendar in one grid, combined or stacked, with today's count and your streak.
 - **Menu bar label.** Seven drawn styles, each in color or monochrome, and your choice of window: session, week, the highest one, or GitHub today.
 - **Notifications.** Alerts at the thresholds you pick, and another one when a window resets.
@@ -49,19 +50,26 @@ https://github.com/user-attachments/assets/165a451c-b7fc-475a-a722-0c8e4cffb3e1
 
 ## How it works
 
-contribusage reads only what your tools already show you, through their official interfaces.
+contribusage uses official interfaces and files your tools write on this Mac.
 
 | Data | Source | How often |
 |---|---|---|
-| Plan limits | `claude -p "/usage"`, the official CLI with your own login, run in an empty folder | Every 5 minutes by default, down to every minute |
-| Activity | Claude Code's transcript files under `~/.claude/projects`, counted locally | As the files change |
+| Claude Code limits | `claude -p "/usage"`, the official CLI with your own login, run in an empty folder | Every 5 minutes by default, down to every minute |
+| Claude Code activity | Claude Code's transcript files under `~/.claude/projects`, counted locally | As the files change |
+| Codex limits and activity | Usage metadata in `rollout-*.jsonl` files under `~/.codex/sessions/` | As the files change |
 | Contributions | GitHub's GraphQL API, with a read-only token you paste in | Every 10 minutes to 6 hours |
 
 The windows you see are exactly the ones Claude Code prints for your plan. When Claude Code adds or drops a window, the app follows without an update.
 
+### Codex
+
+Enable Codex in **Settings → Providers**. Use Codex as usual to get a first local quota sample. The percentage reflects your account at the time shown. After 30 minutes the app marks it stale. Once a window resets, its value stays unknown until Codex writes another sample. Refresh rereads local files without starting a turn.
+
+Activity counts sessions on this Mac. Archived, compressed and forked histories are excluded. If you use a custom home, launch contribusage with an absolute `CODEX_HOME` in its environment. A shell setting alone may be missing when Finder launches the app. The [verified format](llm-wiki/research/r-7-8-codex-rollouts.md) comes from Codex CLI 0.179.0 with Plus.
+
 ### Privacy and safety
 
-- **Your agent's credentials stay untouched.** The app never reads Claude Code's Keychain item or credential file and never calls `api.anthropic.com` or `claude.ai`. Instead of reading the OAuth token and calling an undocumented endpoint, it runs the `claude` binary the way you would in Terminal. The reasoning is in [SPEC §2.1](SPEC.md#21-why-principle-2-matters-claude-code).
+- **Your agent's credentials stay untouched.** The app never reads Codex credentials or contacts OpenAI. It never reads Claude Code's Keychain item or credential file and never calls `api.anthropic.com` or `claude.ai`. Instead of reading the OAuth token and calling an undocumented endpoint, it runs the `claude` binary the way you would in Terminal. The reasoning is in [SPEC §2.1](SPEC.md#21-why-principle-2-matters-claude-code).
 - **The GitHub token lives in your Keychain**, is never logged, and is never shown again after you connect.
 - **Transcripts are only counted.** The app decodes the fields it counts (timestamps, models, token counts) and never keeps prompt or message text.
 - **No telemetry, no cloud, no crash reporter.** Everything stays in `~/Library/Application Support/contribusage`.
@@ -69,7 +77,7 @@ The windows you see are exactly the ones Claude Code prints for your plan. When 
 ## Requirements
 
 - A Mac with Apple Silicon (M1 or later) on macOS 14 Sonoma or later
-- [Claude Code](https://code.claude.com) installed natively and logged in with a subscription (`claude` works in Terminal)
+- For agent usage, local Codex sessions or [Claude Code](https://code.claude.com) installed natively and logged in with a subscription
 - Optional: a GitHub personal access token with read-only access, for the contribution calendar
 
 ## Install
@@ -117,7 +125,7 @@ contribusage is built spec-first, with coding agents, and everything they need l
 ## Acknowledgements
 
 - [**ccusage**](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://github.com/ryoppippi) is the reference implementation for counting Claude Code's tokens from its transcripts. contribusage's daily totals were checked against `ccusage daily` and match within 1 %.
-- [**Claude Code**](https://code.claude.com) is the coding agent this app watches. The app reads it only through its official CLI and the transcript files it writes.
+- [**Claude Code**](https://code.claude.com) provides usage through its CLI and local transcripts.
 - Andrej Karpathy's [**LLM-wiki pattern**](llm-wiki/sources/karpathy-llm-wiki.md) shapes the project memory in `llm-wiki/`, kept in [**Obsidian**](https://obsidian.md).
 - Apple's **Icon Composer** and **SF Symbols** give the app its icon and its interface symbols.
 - [**Shields.io**](https://shields.io) draws the badges above.
@@ -129,4 +137,4 @@ contribusage is released under the [MIT License](LICENSE).
 
 ## Trademarks
 
-contribusage is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic or GitHub. Claude and Claude Code are trademarks of Anthropic, PBC. GitHub is a trademark of GitHub, Inc. Apple, macOS and Apple Silicon are trademarks of Apple Inc.
+contribusage is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or GitHub. Claude and Claude Code are trademarks of Anthropic, PBC. GitHub is a trademark of GitHub, Inc. Apple, macOS and Apple Silicon are trademarks of Apple Inc.

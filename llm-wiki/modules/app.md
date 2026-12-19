@@ -16,7 +16,7 @@ The thin SwiftUI shell: menu bar label, popover, Settings, `AppState`, provider 
 - **Path:** `App/` and `Contribusage.xcodeproj`
 
 ## Depends on
-[[modules/core]], [[modules/claude-code]] and [[modules/github]]. `App/ProviderRegistration.swift` is the only place that lists providers.
+[[modules/core]], [[modules/claude-code]], [[modules/codex]] and [[modules/github]]. `App/ProviderRegistration.swift` is the only place that lists providers.
 
 ## Contract
 Codex (SPEC §8.5, T-7.3) joins Claude Code in `ProviderRegistration` through the `ContribusageCodex` package product. Push-only limits use the original observation time and `limitsStaleAfter` in the menu bar and popover. The popover, VoiceOver and copied statistics give explicit unknown and unavailable reset states. A shared limits and activity reader receives one rescan on wake. The menu bar updates activity demand when a new report or reset changes the highest window across providers.
