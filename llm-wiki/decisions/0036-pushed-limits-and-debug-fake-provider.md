@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-19
 aliases: [ADR-036]
 tags: [core, scheduling, app, providers]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, App/DebugFakeProvider.swift, App/ProviderRegistration.swift]
@@ -22,7 +22,7 @@ T-5.12 checks US-11 by hand: a Debug build with `CONTRIBUSAGE_FAKE_PROVIDER` reg
 | Debug provider as a package target | Fits "provider code in its target" | A product the app links in every configuration, or per-configuration linking |
 
 ## Decision
-The coordinator keeps one task per enabled provider with limits that consumes `pushedUpdates()`; each report is a success with origin `push`: persisted, planned for notifications and shown. `start()` starts the missing consumers and cancels those of disabled providers, so the app calls it on every enable and disable (US-12). `restore()` shows a cached snapshot for every provider with limits, polled or not. `DebugFakeProvider` is `App/DebugFakeProvider.swift` inside `#if CONTRIBUSAGE_FAKE_PROVIDER`: one weekly window at 85 % (past the default thresholds), pushed only, and activity on every other day of the last 26 weeks so its heatmap layer shows.
+The coordinator keeps one task per enabled provider with limits that consumes `pushedUpdates()`; a usable report has origin `push` and is persisted and shown. Undated pushes enter notification planning at delivery. Replayable sources preserve their observation time and keep historical data silent (SPEC §8.5.4). `start()` starts the missing consumers and cancels those of disabled providers, so the app calls it on every enable and disable (US-12). `restore()` shows a cached snapshot for every provider with limits, polled or not. `DebugFakeProvider` is `App/DebugFakeProvider.swift` inside `#if CONTRIBUSAGE_FAKE_PROVIDER`: one weekly window at 85 % (past the default thresholds), pushed only, and activity on every other day of the last 26 weeks so its heatmap layer shows.
 
 ## Consequences
 A push also moves a polled source's last success, so a bridge push postpones the next probe; T-6.2 decides whether that is wanted. A push resets no backoff count. The flag is set on the command line (SPEC §15.5), not in a configuration, so no shipped build can carry the fake.

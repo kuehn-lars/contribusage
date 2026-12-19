@@ -448,3 +448,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] spec | T-7.1 Codex provider gate
 - Accepted [[decisions/0041-codex-local-usage-metadata]] and recorded the Plus comparison, activity rules and excluded inputs in [[research/r-7-8-codex-rollouts]].
 - Added field-only 0.179.0 fixtures with synthetic values before implementation.
+
+## [2026-12-19] feat | Local limits in the coordinator
+- [[modules/core]] preserves the source observation time across restart, tracks missing samples separately from absent tools, and reconciles enabled local sources on wake and manual refresh.

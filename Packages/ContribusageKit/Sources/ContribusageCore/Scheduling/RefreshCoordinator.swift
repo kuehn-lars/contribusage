@@ -159,9 +159,17 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     }
 
     /// Wake, sleep, network and Low Power Mode changes (SPEC §12 rules 1 to 3).
-    public func update(_ conditions: ScheduleConditions) {
+    public func update(_ conditions: ScheduleConditions) async {
+        let woke = conditions.lastWake != nil && conditions.lastWake != self.conditions.lastWake
         self.conditions = conditions
         if loop != nil { reschedule() }
+        if woke { await rescanPushes() }
+    }
+
+    private func rescanPushes() async {
+        for provider in await registry.enabledProviders() where provider.descriptor.limitsPolicy == nil {
+            await provider.limits?.rescan()
+        }
     }
 
     /// Manual refresh (SPEC §12 rule 4): a source within its `manualFloor` runs once the floor has passed.
@@ -170,6 +178,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             record(provider.descriptor.id).manual = true
         }
         github.manual = true
+        await rescanPushes()
         await runDue()
         if loop != nil { reschedule() }
     }
@@ -185,8 +194,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         records = [:]
         github = Record()
         persist()
-        await runDue()
-        if loop != nil { reschedule() }
+        await refreshNow()
     }
 
     /// SPEC §12 "token changed": GitHub starts over, and the old account's data leaves `state.json`. A fetch still
@@ -353,18 +361,35 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             guard let source = provider.limits else { continue }
             let descriptor = provider.descriptor
             pushes[descriptor.id] = Task {
-                for await report in source.pushedUpdates() { await self.received(report, descriptor) }
+                for await report in source.pushedUpdates() {
+                    guard !Task.isCancelled else { break }
+                    await self.received(report, from: provider)
+                }
             }
         }
     }
 
-    /// A pushed report counts as a success: shown as `push`, persisted and planned like a fetched one.
-    private func received(_ report: LimitsReport, _ descriptor: ProviderDescriptor) async {
+    /// A replayed observation cannot make cached data younger or roll it back.
+    private func received(_ report: LimitsReport, from provider: any UsageProvider) async {
+        let descriptor = provider.descriptor
         let record = record(descriptor.id)
-        let snapshot = Snapshot(value: report, fetchedAt: time.now, origin: .push)
+        if descriptor.limitsPolicy == nil && report.windows.isEmpty {
+            guard record.snapshot == nil else { return }
+            let availability = await registry.availability(of: provider)
+            guard !Task.isCancelled else { return }
+            let state = SourceState<LimitsReport>.notConfigured(
+                availability == .notInstalled ? .toolNotInstalled : .noLocalLimits)
+            record.state = state
+            await onUpdate(descriptor.id, state)
+            return
+        }
+        if let observed = report.observedAt, let previous = record.snapshot {
+            guard observed > previous.fetchedAt, report.windows != previous.value.windows else { return }
+        }
+        let snapshot = Snapshot(value: report, fetchedAt: report.observedAt ?? time.now, origin: .push)
         record.snapshot = snapshot
         persist()
-        await notify(report, descriptor)
+        if report.observedAt == nil { await notify(report, descriptor) }
         record.state = .loaded(snapshot)
         await onUpdate(descriptor.id, .loaded(snapshot))
     }

@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-19
 aliases: [ADR-028]
 tags: [settings, scheduling, providers, app]
 tracks: [App/Settings, App/AppState.swift, Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, Packages/ContribusageKit/Sources/ContribusageClaudeCode/ClaudeCodeProvider.swift]

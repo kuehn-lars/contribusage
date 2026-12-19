@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-19
 aliases: [ADR-022]
 tags: [core, github, scheduling]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, App/AppState.swift]
@@ -21,7 +21,7 @@ tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoo
 | Own scheduler in `ContribusageGitHub` | Core untouched | Repeats the loop, conditions, manual and popover handling; contradicts ADR-018 |
 
 ## Decision
-`RefreshCoordinator<GitHubValue>` runs one kind of thing, a `Job<Value>`: policy, origin, fetch, `onUpdate`, and the extra trigger dates a value brings. Each enabled provider's limits become a `Job<LimitsReport>` (origin `.poll`, a window's reset as trigger); GitHub is the optional `Job<GitHubValue>` the app supplies (`GitHubReport.policy`, manual floor 30 s, origin `.github`). One `run` handles offline, due and refresh for both, over a `Record` class that stays inside the actor. GitHub runs after the providers; its snapshot sits under `github` in `state.json` (optional, so schema 1 still reads). The rules live in the shared `nextRun` and apply to any job in these states:
+`RefreshCoordinator<GitHubValue>` schedules polling with a `Job<Value>`: policy, origin, fetch, `onUpdate`, and the extra trigger dates a value brings. Each enabled provider's polled limits become a `Job<LimitsReport>` (origin `.poll`, a window's reset as trigger); GitHub is the optional `Job<GitHubValue>` the app supplies (`GitHubReport.policy`, manual floor 30 s, origin `.github`). One `run` handles offline, due and refresh for both, over a `Record` class that stays inside the actor. GitHub runs after the providers; its snapshot sits under `github` in `state.json` (optional, so schema 1 still reads). The rules live in the shared `nextRun` and apply to any job in these states:
 - No token or `failed(.unauthorized)`: no automatic run, and being offline does not replace the state; a manual refresh (Retry) still runs, since §8.4.3 forbids only automatic retries. A missing token is thrown as `SourceError.tokenMissing` and mapped to `notConfigured(.githubTokenMissing)`, as `toolNotFound` is to `toolNotInstalled`.
 - Whether GitHub runs at all follows FR-43 and FR-46: `AppState` sends `Demand.github` to `setGitHubWanted(_:)` (T-5.13, T-5.14).
 - `failed(.rateLimited(until:))`: the next run is the reset, as §13's "retrying at 15:04" promises; manual refresh and the popover cannot pull it earlier.
