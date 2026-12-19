@@ -476,3 +476,4 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] docs | README redesign
 - Neutral README with a new header, four simpler images in light and dark, a download button and shorter text. [[guides/readme-design]] holds the rules and how to redraw the images.
+- The trailer video is gone from the README.

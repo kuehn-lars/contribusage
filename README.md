@@ -122,15 +122,11 @@ When a tool adds or drops a limit, the app follows without an update. Checking C
 
 </details>
 
-<details>
-<summary><b>See it in motion</b></summary>
-<br>
+## Planned next
 
-Recorded before Codex support, made with [brag](https://github.com/latent-spaces/brag).
-
-https://github.com/user-attachments/assets/165a451c-b7fc-475a-a722-0c8e4cffb3e1
-
-</details>
+- **Antigravity** and more coding agents
+- Live limits while you work, through Claude Code's [status line](SPEC.md#176-phase-6-optional-and-release-m5)
+- A download notarized by Apple, if enough people use the app
 
 ## Build from source
 
@@ -143,8 +139,6 @@ open .build/xcode/Build/Products/Release/contribusage.app
 ```
 
 contribusage is native Swift 6 and SwiftUI, written spec-first with coding agents. [`SPEC.md`](SPEC.md) says what to build, [`llm-wiki/`](llm-wiki/overview.md) records how and why, and [`AGENTS.md`](AGENTS.md) is the protocol every agent follows. [CONTRIBUTING.md](CONTRIBUTING.md) covers tests and pull requests.
-
-Planned next: live limits through Claude Code's [status line](SPEC.md#176-phase-6-optional-and-release-m5), and a notarized download if enough people use the app.
 
 ## Thanks
 
