@@ -1,7 +1,7 @@
 ---
 type: research
 status: answered
-updated: 2026-10-04
+updated: 2026-12-19
 tracks: []
 tags: [research, provider, codex]
 ---
@@ -69,3 +69,10 @@ Observed on one plan: only `primary`, with `window_minutes` 43200 (30 days) and 
 ## Outcome
 - [[decisions/0037-no-second-provider-for-v1]]: v1 ships with Claude Code only; Codex is the named candidate for after v1.
 - SPEC: T-5.17 ticked, Q-7 answered, §7.6 names Codex and links here. No fixtures were captured; the session files contain account identifiers and need scrubbing (SPEC §16.2) when the gate is resumed.
+
+## December follow-up
+
+- Codex CLI 0.179.0 reproduced the five-hour and weekly slots with numeric percentages and reset times in local rollout metadata and through the official App Server usage RPC. The named schema sample was Plus. The app-server README now documents the usage RPC. It remains a validation tool under [[decisions/0041-codex-local-usage-metadata]].
+- OpenAI now documents a weekly shared allowance for Pro. The follow-up has no real Pro rollout fixture, and a weekly window alone cannot identify a plan. The earlier 30-day observation remains historical. [OpenAI's Pro tier guide](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers).
+- Recent events exposed a usable token breakdown and model context. Older events also carried a positive total with zero reported input and output, so the October sketch would overstate what can be reconstructed. Codex source also emits token events when rate limits change. Comparing cumulative counters prevents repeated broadcasts from being counted as new requests. [Codex token usage and rate-limit event code](https://github.com/openai/codex/blob/main/codex-rs/core/src/session/mod.rs).
+- SPEC §8.5 and §17.8 draft the provider, with the remaining gate work in R-7 and R-8. Sanitized frozen fixtures, retention, archives, custom homes and fork accounting remain open.

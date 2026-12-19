@@ -439,3 +439,8 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] docs | Shorter AGENTS.md
 - `AGENTS.md` cut to spec-driven development, llm-wiki and commands. The hard rules stay in SPEC §2; `wiki.sh` defines the page types and statuses it checks.
 - References in SPEC Appendix B, [[guides/llm-wiki-tooling]], [[architecture/repo-map]] and the research template adjusted.
+
+## [2026-12-19] spec | Draft Codex provider
+
+- Verified the two-window limits shape and token metadata through local rollouts, and cross-checked the limits shape with the official App Server.
+- Added the post-v1 provider draft, the proposed [[decisions/0041-codex-local-usage-metadata]] and research tasks for Pro and activity edge cases.

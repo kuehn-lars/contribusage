@@ -449,7 +449,7 @@ A provider must not: talk to the network, read files outside the roots declared 
 
 ### 7.6 Future provider candidates
 
-Other AI coding tools (for example other vendors' coding CLIs, IDE based coding agents or editor extensions) are candidates for later versions. T-5.17 evaluated Codex CLI, GitHub Copilot CLI and Gemini CLI: none is integrated in v1, and Codex CLI is the next candidate because its own session files carry its limits and token counts (ADR-037). Each one must pass the provider gate ([2.4](#24-provider-gate)) first. It is an acceptable outcome that a tool only supports some capabilities, or none, if its official interfaces do not expose the data.
+Other AI coding tools (for example other vendors' coding CLIs, IDE based coding agents or editor extensions) are candidates for later versions. T-5.17 evaluated Codex CLI, GitHub Copilot CLI and Gemini CLI: none is integrated in v1, and Codex CLI is the post-v1 candidate (ADR-037). See the draft provider contract in §8.5 and work in §17.8. Each one must pass the provider gate ([2.4](#24-provider-gate)) first. It is an acceptable outcome that a tool only supports some capabilities, or none, if its official interfaces do not expose the data.
 
 ### 7.7 Rules for multiple providers
 
@@ -656,6 +656,52 @@ Query and a sample response: [Appendix C](#appendix-c-github-graphql). Variables
 - **Longest streak** = longest run within the fetched range, up to today.
 - **This week** = sum from the locale's first weekday to today.
 - **Total** = `totalContributions` from the API (not recomputed).
+
+### 8.5 Codex CLI: plan limits and activity from local rollouts (post-v1 draft)
+
+| | |
+|---|---|
+| **Provider ID** | `codex` |
+| **Display name** | Codex |
+| **SF Symbol** | `terminal` |
+| **Capabilities** | Limits and activity |
+| **Token categories** | Input, output and cache read. Input includes any cache writes until R-8 verifies a separate category. |
+| **Needs network for polling** | No. Push-only limits and event-driven activity. |
+
+#### 8.5.1 Compliance
+
+OpenAI's terms restrict programmatic extraction of data or output from its services, credential sharing and bypassing limits. This draft uses only numeric usage metadata the unmodified Codex client has already written on the user's Mac during normal use. The provider sends no request to OpenAI, starts no Codex turn and reads no credentials or conversation content into its reports. This is the project's interpretation of the local-file boundary under §2.4. Confirm it in T-7.1 before provider code. OpenAI's opt-in sign-in integration is a separate interface with its own consent and credential flow. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Europe Terms of Use](https://openai.com/policies/eu-terms-of-use/), [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), [ADR-041](llm-wiki/decisions/0041-codex-local-usage-metadata.md).
+
+#### 8.5.2 Interfaces
+
+| Interface | Status | Decision |
+|---|---|---|
+| Codex rollout JSONL under the active `CODEX_HOME`'s `sessions/` directory, default `~/.codex/sessions/` | Codex-written files; undocumented format | Read-only allowlist of rollout files and usage fields. Use the existing file reader and file-event support. Verify archived roots, retention and custom-home discovery in R-8. |
+| `codex --version` | Official CLI | Cheap availability check if needed. Existing readable rollouts can provide data when the binary is absent. |
+| Interactive `/status` and ChatGPT Settings → Usage | Documented human interfaces | Manual comparison while validating fixtures. |
+| App Server `account/read` and `account/rateLimits/read` | Official protocol; the installed CLI marks App Server experimental | Manual research only. The limits RPC can perform an authenticated network request. |
+| Hooks and `codex exec --json` | Official interfaces | Hooks require user configuration and supply no equivalent usage stream in the surveyed schema. Exec starts a turn. |
+
+Read only declared rollout roots, reject traversal outside them and skip unrelated files and symlinks. Use an allowlist of fields for limits, activity and diagnostics. Do not retain, log, display or include raw JSONL in diagnostics, even on a parse failure. [Codex App Server protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), [OpenAI usage guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
+#### 8.5.3 Parsing and mapping
+
+- A limits observation is the newest valid `event_msg` with `payload.type = token_count` and a usable `rate_limits` snapshot for the `codex` bucket. Order observations by event timestamp. Handle the two slots independently within that snapshot. Null observations and unrelated buckets leave the previous report intact. A newer valid weekly-only snapshot replaces a two-window snapshot in full.
+- Map 300 minutes to `session`, 10,080 to `weekly` and other valid durations to `other`. Generate stable window labels for settings and notification keys and localize the titles using the String Catalog. Use the reported used percentage and Unix-second reset time. Omit unusable windows and show an unavailable reset time when only that field is missing. Deduplicate identical windows and observations. A repeated quota payload carries no independent freshness signal, so it leaves the last distinct observation time intact.
+- Plus is the initial verified plan shape, with five-hour and weekly windows and a `plus` plan marker. OpenAI currently documents a weekly shared allowance for Pro with no five-hour limit for that allowance. The local Pro wire shape and plan marker are open (R-7). Other plans use whatever valid windows their local snapshots carry. The plan marker, if recognized and present in the selected observation, flows through an optional limits-report field for FR-50. Unknown or absent plans have no badge. Keep plan identity separate from quota and omit personal or workspace identifiers. [OpenAI's Pro tier guide](https://help.openai.com/en/articles/9793128-about-chatgpt-pro-tiers).
+- For activity, validate token deltas against the per-rollout cumulative counters. Repeated counters contribute nothing. Validate the first sample, resets, forks and counter discontinuities with fixtures before accepting them. Skip ambiguous usage and context-estimate records with a positive total and no usable input or output breakdown. Use input less cached input, cached input as cache read, and output once including its reasoning subset. Use the usage event's local calendar day and its verified turn context for model attribution. Leave unattributable tokens in the daily total. Determine unique user turns and active sessions from fixture-backed lifecycle markers, with sessions counted once per active local day (R-8). Follow the existing recent activity, history and heatmap behavior (FR-25, FR-48).
+
+#### 8.5.4 Refresh and staleness
+
+Use a bounded initial scan and one shared incremental watcher for the enabled provider's consumed sources. Reconcile on wake and on an explicit refresh while the provider is enabled. Stop work on disable. Read complete lines, holding a partial tail for the next append. Handle truncation, replacement, rotation and duplicate delivery without re-counting. Use the original observation time in the limits snapshot. Preserve it across restarts and rescans. An elapsed window becomes unknown until a newer observation supplies that window. Other windows can remain usable. Use a provider freshness threshold independent of polling, initially 30 minutes as for Claude Code, subject to T-7.1. Suppress threshold notifications from expired windows, historical bootstrap and replayed observations. Use existing cycle and delivery rules for new, valid observations.
+
+#### 8.5.5 Errors and limitations
+
+Distinguish unavailable Codex from an installed tool that has yet to write a usable local sample. With usable activity and missing limits, keep activity visible. A read or format error degrades that source only. Keep the last good limits with honest age and expiry, and expose only a sanitized error or skipped-record count. Limits represent the last observed account quota, while activity describes readable sessions on this Mac. A plan or account switch can leave old samples on disk. Show the plan of the selected observation, and clear superseded windows on a newer valid observation. API billing, credits, model-specific buckets, insights and remote history are outside this phase.
+
+#### 8.5.6 Research and fixtures
+
+R-7 and R-8 define the remaining evidence. Add versioned fixtures to §16.2 in T-7.1, with field-only projections and synthetic values. Compare local limits against the official UI or the read-only App Server protocol in validation. Compare accepted token deltas to cumulative increments on the same fixtures. Recheck both on supported CLI updates.
 
 ---
 
@@ -1646,6 +1692,14 @@ Order: T-5.13, T-5.14, T-5.15, T-5.16, then T-5.10, T-5.11, T-5.12; T-5.17 and T
 - No main actor blocking; no new timers while the popover is closed unless the spec allows it.
 - Spec updated if anything differed; task box ticked; an ADR added to the decision log when a choice was made; vault updated per `AGENTS.md`.
 
+### 17.8 Phase 7: Codex provider (post-v1)
+
+Tracking issue [#55](https://github.com/kuehn-lars/contribusage/issues/55).
+
+- [ ] **T-7.1** Close the provider gate for the initial supported shapes, review the local metadata decision, record supported versions and check in scrubbed fixtures for R-7 and R-8. Use Plus as the initial plan baseline. Document any capability or plan shape without enough evidence. Commit the gate before implementation. *(§2.4, §8.5, §16.2)*
+- [ ] **T-7.2** Build the limits and activity sources behind one provider target. Test both through the provider with controlled files, clock and file events. Cover cumulative deltas, reloads, missing data and watcher lifetime. Extend provider conformance to validate the push-only path without polling fixtures and to assert declared roots for both consumers. *(§8.5, FR-3, FR-25, NFR-17)* Depends: T-7.1.
+- [ ] **T-7.3** Register Codex and wire observation time, window expiry and optional plan through the existing coordinator and UI. Cover provider disablement, the menu bar, popover, heatmap, notifications, copy statistics and diagnostics. Verify cache compatibility, localization, VoiceOver and the extra provider's resource budget. *(FR-2, FR-12 to FR-15, FR-36, FR-42, FR-48, FR-50, NFR-2, NFR-7)* Depends: T-7.2.
+
 ---
 
 ## 18. Decision log
@@ -1669,6 +1723,8 @@ Decisions are recorded as ADR pages in [`llm-wiki/decisions/`](llm-wiki/decision
 | Q-7 | Which AI coding tool becomes the second provider | T-5.17 | Answered: none for v1; Codex CLI after v1 (ADR-037) |
 | R-6 | Which official interface reports a tool's plan; for Claude Code, whether `claude auth status` names it and what else it prints | T-6.10 | Open |
 | Q-8 | Could Claude Code's `stats-cache.json` (behind `/stats`) fill heatmap days that Claude Code already deleted from its transcripts? It is undocumented, versioned and updated with a lag; not used (ADR-032) | Nothing | Open |
+| R-7 | Which Pro and other plan variants produce usable local observations? Compare fresh CLI rollouts with `/status` or the official read-only RPC, including weekly-only, missing-plan, logged-out and API billing cases. | Claims of support for additional plan variants | Plus two-window shape reproduced; Pro and other variants open |
+| R-8 | Which rollouts and lifecycle fields enable accurate daily usage? Verify complete counters, context estimates, repeats, cache writes, forks, archives, disabled persistence, custom homes, retention and incremental watcher cost. | T-7.1 activity and watch rules | Basic token breakdown reproduced; edge cases and performance open |
 
 ### 19.2 Risks
 

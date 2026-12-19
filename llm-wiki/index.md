@@ -62,6 +62,8 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[decisions/0039-one-minute-probe]]: ADR-039, the Claude Code probe every 5 min by default, every minute on request; R-1 found no quota cost
 - [[decisions/0040-app-icon]]: ADR-040, the app icon: prompt, filling cursor and spark in Liquid Glass, an Icon Composer document
 
+- [[decisions/0041-codex-local-usage-metadata]]: proposed ADR-041, Codex limits and activity from local rollout metadata
+
 ## Research
 - [[research/r-1-probe-cost]]: R-1, a `/usage` probe costs no plan quota but about 1.7 s CPU; default 5 min, minimum 1 min
 - [[research/r-2-usage-output-variants]]: R-2, `/usage` without a subscription: logged out and API key billing print the same cost summary
