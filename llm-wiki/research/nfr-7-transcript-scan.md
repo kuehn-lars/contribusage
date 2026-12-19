@@ -1,7 +1,7 @@
 ---
 type: research
 status: answered
-updated: 2026-10-02
+updated: 2026-12-19
 tracks: [Packages/ContribusageKit/Tests/ContribusageClaudeCodeTests/TranscriptActivityPerformanceTests.swift, Packages/ContribusageKit/Tests/ContribusageClaudeCodeTests/TranscriptTree.swift]
 tags: [research, performance, activity]
 ---
