@@ -67,5 +67,6 @@ public enum NotConfiguredReason: Sendable, Equatable {
     case toolNotInstalled
     case unsupportedPlan(note: String)
     case noLocalData
+    case noLocalLimits
     case githubTokenMissing
 }

@@ -29,3 +29,15 @@ private let fetched = Snapshot(value: 1, fetchedAt: Date(timeIntervalSince1970: 
         SourceState.failed(.processFailed(exitCode: 2, stderrTail: "boom"), previous: fetched).diagnostics
             == #"failed: processFailed(exitCode: 2, stderrTail: "boom"), fetched 1970-01-01T00:00:00Z"#)
 }
+
+@Test func limitsReportRecognizesObservationTimeAndStillDecodesOldCaches() throws {
+    let old = Data(#"{"provider":"sample","windows":[]}"#.utf8)
+    let report = try JSONDecoder().decode(LimitsReport.self, from: old)
+    #expect(report.observedAt == nil)
+
+    let observed = LimitsReport(
+        provider: report.provider, windows: [], billingNote: nil, insights: nil, rawOutput: nil,
+        observedAt: Date(timeIntervalSince1970: 123))
+    let data = try JSONEncoder().encode(observed)
+    #expect(try JSONDecoder().decode(LimitsReport.self, from: data).observedAt == observed.observedAt)
+}

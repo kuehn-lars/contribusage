@@ -47,6 +47,8 @@ public struct ProviderDescriptor: Sendable {
     public let tokenCategories: Set<TokenCategory>
     /// `nil` if limits are push only or absent.
     public let limitsPolicy: SchedulePolicy?
+    /// A push-only source can go stale without a polling schedule.
+    public let limitsStaleAfter: Duration?
     /// A text the tool printed (a window label, an insights period or summary) as the UI shows it, in the app's
     /// language (NFR-10); the printed text stays the key.
     public let toolText: @Sendable (String) -> String
@@ -54,7 +56,7 @@ public struct ProviderDescriptor: Sendable {
     public init(
         id: ProviderID, displayName: String, symbolName: String, heatmapHue: HeatmapHue,
         capabilities: ProviderCapabilities,
-        tokenCategories: Set<TokenCategory>, limitsPolicy: SchedulePolicy?,
+        tokenCategories: Set<TokenCategory>, limitsPolicy: SchedulePolicy?, limitsStaleAfter: Duration? = nil,
         toolText: @escaping @Sendable (String) -> String = { $0 }
     ) {
         self.id = id
@@ -64,6 +66,7 @@ public struct ProviderDescriptor: Sendable {
         self.capabilities = capabilities
         self.tokenCategories = tokenCategories
         self.limitsPolicy = limitsPolicy
+        self.limitsStaleAfter = limitsStaleAfter ?? limitsPolicy?.staleAfter
         self.toolText = toolText
     }
 }
@@ -100,7 +103,14 @@ public protocol LimitsSource: Sendable {
     /// Polled refresh (for Claude Code: one probe). Must honour cancellation.
     func fetch() async throws -> LimitsReport
     /// Updates the source pushes on its own (for Claude Code: the status line bridge). An empty stream if none.
+    /// A push-only source sends empty windows if no local sample is available.
     func pushedUpdates() -> AsyncStream<LimitsReport>
+    /// Reconcile local changes on wake or manual refresh, publishing to the open push streams.
+    func rescan() async
+}
+
+extension LimitsSource {
+    public func rescan() async {}
 }
 
 /// Watching runs exactly as long as a `reports()` stream is consumed (ADR-016).
