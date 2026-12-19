@@ -477,3 +477,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 ## [2026-12-19] docs | README redesign
 - Neutral README with a new header, four simpler images in light and dark, a download button and shorter text. [[guides/readme-design]] holds the rules and how to redraw the images.
 - The trailer video is gone from the README.
+
+## [2026-12-19] feat | App icon matches the mark
+- `App/AppIcon.icon` is the menu bar mark in graphite and orange; the indigo prompt and the spark are gone. [[decisions/0040-app-icon]] revised.
