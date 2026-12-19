@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		C00000000000000000000014 /* ContribusageCore in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000011 /* ContribusageCore */; };
 		C00000000000000000000015 /* ContribusageClaudeCode in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000012 /* ContribusageClaudeCode */; };
+		C00000000000000000000018 /* ContribusageCodex in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000017 /* ContribusageCodex */; };
 		C00000000000000000000016 /* ContribusageGitHub in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000013 /* ContribusageGitHub */; };
 /* End PBXBuildFile section */
 
@@ -27,6 +28,7 @@
 			files = (
 				C00000000000000000000014 /* ContribusageCore in Frameworks */,
 				C00000000000000000000015 /* ContribusageClaudeCode in Frameworks */,
+				C00000000000000000000018 /* ContribusageCodex in Frameworks */,
 				C00000000000000000000016 /* ContribusageGitHub in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -72,6 +74,7 @@
 			packageProductDependencies = (
 				C00000000000000000000011 /* ContribusageCore */,
 				C00000000000000000000012 /* ContribusageClaudeCode */,
+				C00000000000000000000017 /* ContribusageCodex */,
 				C00000000000000000000013 /* ContribusageGitHub */,
 			);
 			productName = contribusage;
@@ -242,6 +245,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C00000000000000000000010 /* XCLocalSwiftPackageReference "Packages/ContribusageKit" */;
 			productName = ContribusageClaudeCode;
+		};
+		C00000000000000000000017 /* ContribusageCodex */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C00000000000000000000010 /* XCLocalSwiftPackageReference "Packages/ContribusageKit" */;
+			productName = ContribusageCodex;
 		};
 		C00000000000000000000013 /* ContribusageGitHub */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -40,3 +40,9 @@ private func window(percent: Double = 23, belowOne: Bool = false, resetsIn secon
     #expect(text(25 * 3600)?.hasPrefix("resets ") == true)
     #expect(text(25 * 3600)?.contains(" in ") == false)
 }
+
+@Test func pushOnlyWindowsNeverPromiseAPoll() {
+    #expect(window(resetsIn: nil).resetText(at: now, pushOnly: true, locale: enUS) == "reset time unavailable")
+    #expect(window(resetsIn: 0).resetText(at: now, pushOnly: true, locale: enUS) == "reset, usage unknown")
+    #expect(window(resetsIn: 60).resetText(at: now, pushOnly: true, locale: enUS) == "resets in 1 min")
+}

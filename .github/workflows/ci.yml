@@ -55,6 +55,8 @@ jobs:
             ContribusageKit.build/Release ContribusageCore
           check Packages/ContribusageKit/Sources/ContribusageClaudeCode/Resources/Localizable.xcstrings \
             ContribusageKit.build/Release ContribusageClaudeCode
+          check Packages/ContribusageKit/Sources/ContribusageCodex/Resources/Localizable.xcstrings \
+            ContribusageKit.build/Release ContribusageCodex
 
   wiki:
     name: Wiki lint

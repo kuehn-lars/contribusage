@@ -34,7 +34,7 @@ extension AppState {
                         report.windows.map { window in
                             [
                                 "\(group.descriptor.toolText(window.label)): \(window.percentText(at: now))",
-                                window.resetText(at: now),
+                                window.resetText(at: now, pushOnly: group.descriptor.limitsPolicy == nil),
                             ]
                             .compactMap(\.self).joined(separator: " · ")
                         }

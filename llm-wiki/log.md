@@ -449,5 +449,8 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 - Accepted [[decisions/0041-codex-local-usage-metadata]] and recorded the Plus comparison, activity rules and excluded inputs in [[research/r-7-8-codex-rollouts]].
 - Added field-only 0.179.0 fixtures with synthetic values before implementation.
 
+## [2026-12-19] feat | Codex limits in the menu bar and popover
+- [[modules/app]] registers Codex and uses the observation age for push-only limits. Reset text and VoiceOver distinguish elapsed windows from unavailable reset times. The CI catalog check includes the provider.
+
 ## [2026-12-19] feat | Local limits in the coordinator
 - [[modules/core]] preserves the source observation time across restart, tracks missing samples separately from absent tools, and reconciles enabled local sources on wake and manual refresh.

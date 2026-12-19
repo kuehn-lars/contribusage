@@ -9,6 +9,7 @@ let package = Package(
     products: [
         .library(name: "ContribusageCore", targets: ["ContribusageCore"]),
         .library(name: "ContribusageClaudeCode", targets: ["ContribusageClaudeCode"]),
+        .library(name: "ContribusageCodex", targets: ["ContribusageCodex"]),
         .library(name: "ContribusageGitHub", targets: ["ContribusageGitHub"]),
     ],
     targets: [
@@ -18,6 +19,8 @@ let package = Package(
 
         // Providers. Each depends only on the core.
         .target(name: "ContribusageClaudeCode", dependencies: ["ContribusageCore"], resources: [.process("Resources")]),
+
+        .target(name: "ContribusageCodex", dependencies: ["ContribusageCore"], resources: [.process("Resources")]),
 
         // GitHub contributions.
         .target(name: "ContribusageGitHub", dependencies: ["ContribusageCore"]),
@@ -37,6 +40,11 @@ let package = Package(
         .testTarget(
             name: "ContribusageClaudeCodeTests",
             dependencies: ["ContribusageClaudeCode", "ContribusageTestSupport"],
+            resources: [.copy("Fixtures")]
+        ),
+        .testTarget(
+            name: "ContribusageCodexTests",
+            dependencies: ["ContribusageCodex", "ContribusageTestSupport"],
             resources: [.copy("Fixtures")]
         ),
         .testTarget(

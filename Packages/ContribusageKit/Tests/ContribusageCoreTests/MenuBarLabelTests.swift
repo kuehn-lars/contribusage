@@ -124,3 +124,23 @@ private func label(
     #expect(resolved(.githubToday, providers: false, github: false) == .iconOnly)
     #expect(resolved(.weekly, providers: true, github: false) == .weekly)
 }
+
+@Test func pushOnlyLimitsAgeAndExpirePerWindow() {
+    let push = ProviderDescriptor(
+        id: b, displayName: "B", symbolName: "terminal", heatmapHue: .blue, capabilities: .limits,
+        tokenCategories: [], limitsPolicy: nil, limitsStaleAfter: .seconds(1800))
+    let report = LimitsReport(
+        provider: b,
+        windows: [
+            UsageWindow(label: "session", kind: .session, usedPercent: 90, isBelowOne: false, resetsAt: now),
+            UsageWindow(label: "week", kind: .weekly, usedPercent: 64, isBelowOne: false, resetsAt: now + 3600),
+        ], billingNote: nil, insights: nil, rawOutput: nil)
+    let providers = [
+        limits("a", (.weekly, 50)), (push, Snapshot(value: report, fetchedAt: now - 1801, origin: .cache)),
+    ]
+    #expect(label(.primary, provider: "b", providers).meter == nil)
+    let weekly = label(.weekly, provider: "b", providers)
+    #expect(weekly.text == "~64%")
+    #expect(weekly.companion == nil)
+    #expect(label(.highest, providers).source == .provider(b))
+}

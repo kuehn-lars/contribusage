@@ -57,6 +57,8 @@ struct NotConfiguredView: View {
             Text(note).foregroundStyle(.secondary)
         case .noLocalData:
             Text("No \(displayName) sessions found on this Mac").foregroundStyle(.secondary)
+        case .noLocalLimits:
+            Text("Limits will appear when \(displayName) records usage on this Mac.").foregroundStyle(.secondary)
         case .githubTokenMissing:
             SettingsButton(title: "Connect GitHub", tab: .github)
         }
@@ -144,9 +146,12 @@ struct AgeText: View {
         if age < 60 {
             Text("updated just now")
         } else {
-            let units = Duration.seconds(age).formatted(
+            let duration = Duration.seconds(age)
+            let units = duration.formatted(
                 .units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 1))
-            Text("updated \(units) ago")
+            let spoken = duration.formatted(
+                .units(allowed: [.days, .hours, .minutes], width: .wide, maximumUnitCount: 1))
+            Text("updated \(units) ago").accessibilityLabel("updated \(spoken) ago")
         }
     }
 }

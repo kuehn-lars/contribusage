@@ -13,14 +13,20 @@ extension UsageWindow {
         return isReset(at: now) ? "–" : isBelowOne ? "<" + percent.format(1) : percent.format(Int(usedPercent))
     }
 
-    /// `nil` without a reset time; VoiceOver gets `.wide` units (§11.7).
+    /// Push-only sources must wait for another observation after reset (§8.5).
     public func resetText(
-        at now: Date, width: Duration.UnitsFormatStyle.UnitWidth = .condensedAbbreviated,
+        at now: Date, pushOnly: Bool = false, width: Duration.UnitsFormatStyle.UnitWidth = .condensedAbbreviated,
         locale: Locale = .autoupdatingCurrent
     ) -> String? {
-        guard let resetsAt else { return nil }
+        guard let resetsAt else {
+            return pushOnly ? String(localized: "reset time unavailable", bundle: .module, locale: locale) : nil
+        }
         let remaining = resetsAt.timeIntervalSince(now)
-        if remaining <= 0 { return String(localized: "reset, refreshing…", bundle: .module, locale: locale) }  // US-2
+        if remaining <= 0 {
+            return pushOnly
+                ? String(localized: "reset, usage unknown", bundle: .module, locale: locale)
+                : String(localized: "reset, refreshing…", bundle: .module, locale: locale)
+        }
         if remaining > 24 * 3600 {
             let time = resetsAt.formatted(.dateTime.weekday().hour().minute().locale(locale))
             return String(localized: "resets \(time)", bundle: .module, locale: locale)
