@@ -84,8 +84,9 @@ public enum HeatmapHue: String, Sendable, Codable { case orange, blue, purple, t
 public enum ProviderPalette: String, Sendable, CaseIterable { case brand, system, monochrome }
 
 /// FR-51: how a provider is marked; saved under `providerLogos`. `color`: its logo as its vendor draws it; `monochrome`:
-/// its logo in the text color; `symbols`: its neutral SF Symbol (SPEC §2.3).
-public enum ProviderLogoStyle: String, Sendable, CaseIterable { case color, monochrome, symbols }
+/// its logo in the text color; `symbols`: its neutral SF Symbol (SPEC §2.3); `hidden`: no mark in the menu bar or the
+/// popover.
+public enum ProviderLogoStyle: String, Sendable, CaseIterable { case color, monochrome, symbols, hidden }
 
 /// FR-3.
 public enum ProviderAvailability: Sendable, Equatable {

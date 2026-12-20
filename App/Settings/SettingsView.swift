@@ -43,6 +43,10 @@ private struct GeneralTab: View {
                     ForEach(appState.menuBarModes, id: \.self) { Text($0.title).tag($0) }
                 }
                 if appState.providers.count > 1 {
+                    Picker("Items", selection: Bindable(appState).menuBarItems) {
+                        Text("One").tag(MenuBarItems.one)
+                        Text("One per provider").tag(MenuBarItems.perProvider)
+                    }
                     Picker("Provider", selection: menuBarProvider) {
                         ForEach(appState.menuBarProviders) { Text($0.descriptor.displayName).tag(Optional($0.id)) }
                     }
@@ -144,6 +148,7 @@ extension MenuBarMode {
         case .weekly: "Weekly limit"
         case .highest: "Highest limit"
         case .eachProvider: "Every provider's session"
+        case .allInOne: "Every provider in one icon"
         case .githubToday: "GitHub contributions today"
         case .primaryAndGitHub: "Current session and GitHub"
         case .iconOnly: "Icon only"
@@ -195,6 +200,7 @@ extension MenuBarStyle {
         case .heatmap: "Heatmap"
         case .sharedHeatmap: "Shared heatmap"
         case .text: "Text"
+        case .logo: "Logo"
         }
     }
 }
@@ -215,6 +221,7 @@ extension ProviderLogoStyle {
         case .color: "In color"
         case .monochrome: "Monochrome"
         case .symbols: "Symbols"
+        case .hidden: "None"
         }
     }
 }

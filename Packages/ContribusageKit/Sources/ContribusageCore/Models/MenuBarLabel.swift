@@ -2,10 +2,12 @@ import Foundation
 
 /// FR-12's display modes, saved under `menuBarMode`.
 public enum MenuBarMode: String, Sendable, CaseIterable {
-    case primary, weekly, highest, eachProvider, githubToday, primaryAndGitHub, iconOnly
+    case primary, weekly, highest, eachProvider, allInOne, githubToday, primaryAndGitHub, iconOnly
 
     /// Needs a provider with limits that is on.
-    public var usesProviders: Bool { [.primary, .weekly, .highest, .eachProvider, .primaryAndGitHub].contains(self) }
+    public var usesProviders: Bool {
+        [.primary, .weekly, .highest, .eachProvider, .allInOne, .primaryAndGitHub].contains(self)
+    }
     /// Needs GitHub on, and keeps it fetching while shown (FR-46).
     public var usesGitHub: Bool { [.githubToday, .primaryAndGitHub].contains(self) }
 
@@ -36,6 +38,13 @@ public enum MenuBarStyle: String, Sendable, CaseIterable {
     case sharedHeatmap
     /// The source's name and the value.
     case text
+    /// The provider's logo alone, red from 90 % (SPEC §11.4).
+    case logo
+}
+
+/// FR-12: one menu bar item, or one per provider; saved under `menuBarItems`.
+public enum MenuBarItems: String, Sendable, CaseIterable {
+    case one, perProvider
 }
 
 /// FR-51: the label's color; saved under `menuBarTint`, a custom color as hex under `menuBarColor`.
@@ -65,10 +74,12 @@ public struct MenuBarLabel: Equatable, Sendable {
     public var source: BlockID?
     /// `eachProvider`: the other providers' labels, drawn after this one in registry order.
     public var others: [MenuBarLabel]
+    /// `allInOne`: whose window `companion` is, when it is another provider's.
+    public var companionSource: BlockID?
 
     public init(
         text: String, title: String, meter: Double? = nil, companion: Double? = nil, isStale: Bool = false,
-        badge: String? = nil, source: BlockID? = nil, others: [MenuBarLabel] = []
+        badge: String? = nil, source: BlockID? = nil, others: [MenuBarLabel] = [], companionSource: BlockID? = nil
     ) {
         self.text = text
         self.title = title
@@ -78,6 +89,7 @@ public struct MenuBarLabel: Equatable, Sendable {
         self.badge = badge
         self.source = source
         self.others = others
+        self.companionSource = companionSource
     }
 
     /// The labels as drawn side by side: this one without `others`, then `others`.
@@ -108,6 +120,16 @@ public struct MenuBarLabel: Equatable, Sendable {
             let each = providers.map { Self.limits(.session, of: $0, among: [$0], at: now, locale) }
             self = each.first ?? limits(.session)
             others = Array(each.dropFirst())
+        case .allInOne:
+            // ponytail: two providers in one glyph; a third waits for a third ring.
+            let each = providers.prefix(2).map { Self.limits(.session, of: $0, among: [$0], at: now, locale) }
+            self = each.first ?? limits(.session)
+            guard each.count == 2 else { break }
+            self = Self(
+                text: each.map(\.text).joined(separator: " · "), title: each.map(\.title).joined(separator: ", "),
+                meter: each[0].meter, companion: each[1].meter, isStale: each.contains(where: \.isStale),
+                source: each[0].source, companionSource: each[1].source)
+            return
         case .githubToday:
             self.init(
                 text: gitHubText, title: "GitHub", meter: github.map { Double($0.level) / 4 },

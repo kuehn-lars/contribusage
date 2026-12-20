@@ -21,14 +21,17 @@ private func descriptor(_ id: String, symbol: String) -> ProviderDescriptor {
 }
 
 private func limits(
-    _ id: String, symbol: String = "sparkle", age: TimeInterval = 0, _ windows: (WindowKind, Double)...
+    _ id: String, symbol: String = "sparkle", age: TimeInterval = 0, _ windows: (WindowKind, Double)...,
+    stale: Bool = false
 ) -> MenuBarLabel.Provider {
     let report = LimitsReport(
         provider: ProviderID(rawValue: id),
         windows: windows.map {
             UsageWindow(label: "\($0.0)", kind: $0.0, usedPercent: $0.1, isBelowOne: false, resetsAt: now + 3600)
         }, billingNote: nil, insights: nil, rawOutput: nil)
-    return (descriptor(id, symbol: symbol), Snapshot(value: report, fetchedAt: now - age, origin: .poll))
+    return (
+        descriptor(id, symbol: symbol), Snapshot(value: report, fetchedAt: now - (stale ? 1801 : age), origin: .poll)
+    )
 }
 
 private func label(
@@ -95,6 +98,18 @@ private func label(
     #expect(label(.eachProvider, [first]) == label(.primary, [first]))
 }
 
+/// FR-12 `allInOne`: one glyph for two providers, the first outside, the second inside, both values in the text.
+@Test func allInOneDrawsTwoProvidersInOneGlyph() {
+    let first = limits("a", symbol: "sparkle", (.session, 23), (.weekly, 51))
+    let second = limits("b", symbol: "terminal", (.session, 5), stale: true)
+    #expect(
+        label(.allInOne, [first, second])
+            == MenuBarLabel(
+                text: "23% · " + pad + "~5%", title: "a, b", meter: 0.23, companion: 0.05, isStale: true,
+                source: .provider(a), companionSource: .provider(b)))
+    #expect(label(.allInOne, [first]) == label(.primary, [first]))
+}
+
 /// SPEC §7.7: with more than one provider on, every provider's label carries its symbol, so it tells whose value it is.
 @Test func theSymbolMarksTheProviderOnceMoreThanOneIsOn() {
     let first = limits("a", symbol: "sparkle", (.session, 23))
@@ -139,7 +154,9 @@ private func label(
 @Test func onlyModesOfSourcesThatAreOnAreOffered() {
     #expect(MenuBarMode.offered(providers: true, github: true) == MenuBarMode.allCases)
     #expect(
-        MenuBarMode.offered(providers: true, github: false) == [.primary, .weekly, .highest, .eachProvider, .iconOnly])
+        MenuBarMode.offered(providers: true, github: false) == [
+            .primary, .weekly, .highest, .eachProvider, .allInOne, .iconOnly,
+        ])
     #expect(MenuBarMode.offered(providers: false, github: true) == [.githubToday, .iconOnly])
     func resolved(_ mode: MenuBarMode, providers: Bool, github: Bool) -> MenuBarMode {
         mode.resolved(among: MenuBarMode.offered(providers: providers, github: github))

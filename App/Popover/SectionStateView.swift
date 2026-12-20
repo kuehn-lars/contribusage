@@ -121,10 +121,13 @@ struct ErrorLine: View {
 
 extension ProviderDescriptor {
     /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042), in
-    /// the logo style of FR-51.
+    /// the logo style of FR-51; `hidden` gives the symbol, for rows that need an icon.
     func icon(_ logos: ProviderLogoStyle) -> Image {
-        NSImage(named: id.rawValue) == nil || logos == .symbols
-            ? Image(systemName: symbolName) : Image(id.rawValue).renderingMode(logos == .monochrome ? .template : nil)
+        guard NSImage(named: id.rawValue) != nil, logos == .color || logos == .monochrome else {
+            return Image(systemName: symbolName)
+        }
+        // `renderingMode(nil)` would draw the asset's original colors and lose a template asset's text color.
+        return logos == .monochrome ? Image(id.rawValue).renderingMode(.template) : Image(id.rawValue)
     }
 
     /// FR-51, SPEC §11.4: the `<id>-brand` color set from `Logos.xcassets` with the `brand` colors, else the heatmap hue;
@@ -151,7 +154,8 @@ struct SectionHeader: View {
     let title: String
     /// What VoiceOver reads when the title needs more words.
     var spokenTitle: String?
-    let icon: Image
+    /// `nil`: no icon (FR-51, logos `hidden`).
+    let icon: Image?
     var subtitle: String?
     let fetchedAt: Date?
 
@@ -160,7 +164,7 @@ struct SectionHeader: View {
             Label {
                 Text(title)
             } icon: {
-                icon
+                if let icon { icon }
             }.font(.headline)
                 .accessibilityLabel(spokenTitle ?? title).accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(.secondary) }

@@ -622,6 +622,16 @@
         }
       }
     },
+    "Every provider in one icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Anbieter in einem Symbol"
+          }
+        }
+      }
+    },
     "Every provider's session" : {
       "localizations" : {
         "de" : {
@@ -785,6 +795,16 @@
         }
       }
     },
+    "Items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole in der Menüleiste"
+          }
+        }
+      }
+    },
     "Its usage history cannot be restored." : {
       "localizations" : {
         "de" : {
@@ -851,6 +871,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suchen …"
+          }
+        }
+      }
+    },
+    "Logo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo"
           }
         }
       }
@@ -1051,6 +1081,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Mac"
+          }
+        }
+      }
+    },
+    "One" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eins"
+          }
+        }
+      }
+    },
+    "One per provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eins pro Anbieter"
           }
         }
       }

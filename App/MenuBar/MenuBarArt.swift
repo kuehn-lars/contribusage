@@ -18,21 +18,24 @@ enum MenuBarArt {
         var color: NSColor?
     }
 
-    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order. `logos` draws the badge
-    /// (FR-51); `showsTitle` names the source in the text style.
+    /// `color` is the tint, `nil` for monochrome; `companionColor` the tint of `companionSource`'s inner ring
+    /// (`allInOne`); `heatmap` holds the layers in block order. `logos` draws the badge (FR-51); `showsTitle` names the
+    /// source in the text style.
     static func image(
-        _ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, heatmap: [Layer] = [],
-        logos: ProviderLogoStyle = .monochrome, showsTitle: Bool = true
+        _ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, companionColor: NSColor? = nil,
+        heatmap: [Layer] = [], logos: ProviderLogoStyle = .monochrome, showsTitle: Bool = true
     ) -> NSImage {
-        let glyph = glyph(style, label, color, heatmap)
+        let glyph = glyph(style, label, color, companionColor ?? color, heatmap)
         let text = style == .text && showsTitle ? label.title + (label.text.isEmpty ? "" : " ") : ""
         let attributed = NSMutableAttributedString(string: text, attributes: [.font: font])
-        if style != .ring {
+        if style != .ring && style != .logo {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
         }
         let logo: NSImage? =
             if case .provider(let id)? = label.source, logos != .symbols { NSImage(named: id.rawValue) } else { nil }
         let badge = label.badge.flatMap { symbol in
+            logos == .hidden ? nil : symbol
+        }.flatMap { symbol in
             logo
                 ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
@@ -52,9 +55,13 @@ enum MenuBarArt {
             let fill = paint(isHeatmap ? nil : limit, color, stale: label.isStale)
             var x: CGFloat = 0
             if let badge {
-                (badgeKeepsColor ? badge : badge.tinted(.labelColor)).draw(
+                // The logo style has no meter, so the logo itself turns red from 90 % and fades while stale.
+                let warns = style == .logo && color != nil && (limit ?? 0) >= 0.9
+                let drawn =
+                    warns ? badge.tinted(.systemRed) : badgeKeepsColor ? badge : badge.tinted(.labelColor)
+                drawn.draw(
                     at: NSPoint(x: 0, y: (height - badge.size.height) / 2), from: .zero,
-                    operation: .sourceOver, fraction: 1)
+                    operation: .sourceOver, fraction: style == .logo && label.isStale ? 0.5 : 1)
                 x += badgeWidth
             }
             glyph.draw(x, fill)
@@ -108,9 +115,9 @@ enum MenuBarArt {
     /// Computed: a derived color resolves in the appearance it is made in, so it must be made while drawing.
     private static var track: NSColor { NSColor.labelColor.withAlphaComponent(0.25) }
 
-    private static func glyph(_ style: MenuBarStyle, _ label: MenuBarLabel, _ color: NSColor?, _ layers: [Layer])
-        -> Glyph
-    {
+    private static func glyph(
+        _ style: MenuBarStyle, _ label: MenuBarLabel, _ color: NSColor?, _ companionColor: NSColor?, _ layers: [Layer]
+    ) -> Glyph {
         let meter = label.meter ?? 0
         switch style {
         case .prompt:
@@ -130,7 +137,8 @@ enum MenuBarArt {
                 if let companion = label.companion {
                     let limit = label.source == .github ? nil : companion
                     ring(
-                        center, radius: 3.3, value: companion, fill: paint(limit, color, stale: label.isStale), width: 2
+                        center, radius: 3.3, value: companion, fill: paint(limit, companionColor, stale: label.isStale),
+                        width: 2
                     )
                 }
             }
@@ -190,7 +198,7 @@ enum MenuBarArt {
                     NSGraphicsContext.restoreGraphicsState()
                 }
             }
-        case .text:
+        case .text, .logo:
             return Glyph(width: 0) { _, _ in }
         }
     }

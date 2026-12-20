@@ -77,6 +77,13 @@ import Observation
     {
         didSet { UserDefaults.standard.set(providerColors.rawValue, forKey: "providerColors") }
     }
+    /// FR-12: saved under `menuBarItems`; with `perProvider` a second item shows the second provider.
+    var menuBarItems = UserDefaults.standard.string(forKey: "menuBarItems").flatMap(MenuBarItems.init) ?? .one {
+        didSet {
+            UserDefaults.standard.set(menuBarItems.rawValue, forKey: "menuBarItems")
+            applyDemand()
+        }
+    }
     /// FR-51: saved under `providerLogos`.
     var providerLogos =
         UserDefaults.standard.string(forKey: "providerLogos").flatMap(ProviderLogoStyle.init) ?? .color
@@ -158,10 +165,28 @@ import Observation
             providers: menuBarProviders.map { ($0.descriptor, $0.limits?.snapshot) }, github: github, at: now)
     }
 
+    /// FR-12: the labels of the menu bar items, one per enabled provider with `perProvider` (each in its own provider's
+    /// session, weekly or icon only), else the one label.
+    func menuBarLabels(at now: Date) -> [MenuBarLabel] {
+        let mode = resolvedMenuBarMode
+        guard menuBarItems == .perProvider, mode.usesProviders || mode == .iconOnly, menuBarProviders.count > 1 else {
+            return [menuBarLabel(at: now)]
+        }
+        return menuBarProviders.map { group in
+            var label = MenuBarLabel(
+                mode: [.weekly, .iconOnly].contains(mode) ? mode : .primary, provider: group.id,
+                providers: [(group.descriptor, group.limits?.snapshot)], github: nil, at: now)
+            label.badge = group.descriptor.symbolName  // two items: the logo tells them apart
+            return label
+        }
+    }
+
     /// FR-46: what the menu bar label uses: GitHub's value, and the activity its heatmap styles draw (FR-51).
     private var menuBarSources: Set<BlockID> {
-        let label = menuBarLabel(at: time.now)
-        let heatmap = label.parts.flatMap { menuBarHeatmapSources($0, style: label.partStyle(menuBarStyle)) }
+        let labels = menuBarLabels(at: time.now)
+        let heatmap = labels.flatMap { label in
+            label.parts.flatMap { menuBarHeatmapSources($0, style: label.partStyle(menuBarStyle)) }
+        }
         return Set(heatmap).union(resolvedMenuBarMode.usesGitHub ? [.github] : [])
     }
 

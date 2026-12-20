@@ -65,7 +65,7 @@
 <h3 align="center">At home in the menu bar</h3>
 
 <p align="center">
-  Seven styles, every provider side by side with its logo. Pick brand colors, system colors or black and white, and logos in color, in black and white or as plain symbols.
+  Eight styles. Show every provider side by side, in one icon or in an item of its own. Pick brand colors, system colors or black and white, and logos in color, in black and white, as plain symbols or not at all.
 </p>
 
 <p align="center">
