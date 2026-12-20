@@ -9,7 +9,7 @@ extension ProviderID {
 /// no login and contacts no vendor service.
 public struct CodexProvider: UsageProvider {
     public let descriptor = ProviderDescriptor(
-        id: .codex, displayName: "Codex", symbolName: "terminal", heatmapHue: .blue,
+        id: .codex, displayName: "Codex", symbolName: "terminal", heatmapHue: .purple,
         capabilities: [.limits, .activity], tokenCategories: [.input, .output, .cacheRead],
         limitsPolicy: SchedulePolicy(
             defaultInterval: .seconds(5 * 60), minimumInterval: .seconds(60), maximumInterval: .seconds(60 * 60),

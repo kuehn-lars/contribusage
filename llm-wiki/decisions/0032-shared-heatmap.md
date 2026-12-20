@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-10-04
+updated: 2026-12-20
 aliases: [ADR-032]
 tags: [app, core, ui, heatmap]
 tracks: [App/Popover/HeatmapBlock.swift, Packages/ContribusageKit/Sources/ContribusageCore/Models/HeatmapLayer.swift]
@@ -29,7 +29,7 @@ The heatmap is its own block with one layer per source that is on and in the hea
 
 ## Consequences
 - A busy GitHub day and a busy Claude Code day both reach level 4: the levels compare days within a source, not sources with each other.
-- A new provider needs a hue that isn't green or red; `HeatmapHue` lists the allowed ones.
+- A new provider needs a hue that isn't green or red; `HeatmapHue` lists the allowed ones. With the `brand` palette a provider's layer takes its brand color instead, kept away from green and red too ([[decisions/0044-provider-palettes]]).
 - With three or more layers the Combined style gets narrow; Settings points to Stacked, and the style is never switched automatically.
 - No month labels: the grid never had any, and Stacked reads without them (dropped from FR-49 after T-5.16).
 - Built in T-5.16: [[modules/core]] holds the levels and the FR-49 line, [[modules/app]] the drawing.

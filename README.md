@@ -22,7 +22,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/popover-dark.png">
-    <img src="docs/assets/popover.png" alt="The contribusage popover below its menu bar label. Claude Code on the Max plan: session 23 percent, week 61 percent. Codex on the Plus plan: 5 hours 38 percent, week 52 percent. Below them a heatmap of both agents and GitHub." width="100%">
+    <img src="docs/assets/popover.png" alt="The contribusage popover below its menu bar label. Claude Code on the Max plan: session 23 percent, week 61 percent, in terracotta. Codex on the Plus plan: 5 hours 38 percent, week 52 percent, in purple. Below them a heatmap of both agents and GitHub." width="100%">
   </picture>
 </p>
 
@@ -41,7 +41,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/activity-dark.png">
-    <img src="docs/assets/activity.png" alt="Two activity cards. Claude Code today: 668 requests, 8 sessions, 5.3 million tokens. Codex today: 112 requests, 3 sessions, 1.8 million tokens. Each with a bar chart of the last seven days." width="100%">
+    <img src="docs/assets/activity.png" alt="Two activity cards. Claude Code today: 668 requests, 8 sessions, 5.3 million tokens. Codex today: 112 requests, 3 sessions, 1.8 million tokens. Each with a bar chart of the last seven days in its own color." width="100%">
   </picture>
 </p>
 
@@ -56,7 +56,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/heatmap-dark.png">
-    <img src="docs/assets/heatmap.png" alt="A heatmap of the last 26 weeks with Claude Code in orange, Codex in blue and GitHub in green" width="100%">
+    <img src="docs/assets/heatmap.png" alt="A heatmap of the last 26 weeks with Claude Code in terracotta, Codex in purple and GitHub in green" width="100%">
   </picture>
 </p>
 
@@ -65,13 +65,13 @@
 <h3 align="center">At home in the menu bar</h3>
 
 <p align="center">
-  Seven styles, in color or monochrome. Show the session, the week or whichever limit is highest.
+  Eight styles. Show every provider side by side, in one icon or in an item of its own. Pick brand colors, system colors or black and white, and logos in color, in black and white, as plain symbols or not at all.
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/menu-bar-dark.png">
-    <img src="docs/assets/menu-bar.png" alt="The seven menu bar styles: prompt, rings, ring, line, heatmap, shared heatmap and text" width="100%">
+    <img src="docs/assets/menu-bar.png" alt="Menu bar labels for Claude Code at 23 percent and Codex at 38 percent: side by side with their logos in the prompt, rings and logo styles; one shared icon with each value in its provider color, as prompt and rings, and one provider alone; then system colors, black and white, and without logos" width="100%">
   </picture>
 </p>
 
@@ -145,7 +145,7 @@ contribusage is native Swift 6 and SwiftUI, written spec-first with coding agent
 
 - [ccusage](https://github.com/ryoppippi/ccusage) by [@ryoppippi](https://github.com/ryoppippi), the reference for counting Claude Code's tokens. Daily totals match within 1 %.
 - Andrej Karpathy's [LLM wiki pattern](llm-wiki/sources/karpathy-llm-wiki.md), kept in [Obsidian](https://obsidian.md).
-- [Simple Icons](https://simpleicons.org) (Claude outline, CC0) and [Lobe Icons](https://github.com/lobehub/lobe-icons) (Codex outline, MIT, © LobeHub).
+- [Simple Icons](https://simpleicons.org) (Claude outline, CC0) and [Lobe Icons](https://github.com/lobehub/lobe-icons) (Codex outline and color mark, MIT, © LobeHub).
 
 <br>
 

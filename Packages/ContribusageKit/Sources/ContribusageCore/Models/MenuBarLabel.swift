@@ -2,10 +2,12 @@ import Foundation
 
 /// FR-12's display modes, saved under `menuBarMode`.
 public enum MenuBarMode: String, Sendable, CaseIterable {
-    case primary, weekly, highest, githubToday, primaryAndGitHub, iconOnly
+    case primary, weekly, highest, eachProvider, allInOne, githubToday, primaryAndGitHub, iconOnly
 
     /// Needs a provider with limits that is on.
-    public var usesProviders: Bool { [.primary, .weekly, .highest, .primaryAndGitHub].contains(self) }
+    public var usesProviders: Bool {
+        [.primary, .weekly, .highest, .eachProvider, .allInOne, .primaryAndGitHub].contains(self)
+    }
     /// Needs GitHub on, and keeps it fetching while shown (FR-46).
     public var usesGitHub: Bool { [.githubToday, .primaryAndGitHub].contains(self) }
 
@@ -36,6 +38,62 @@ public enum MenuBarStyle: String, Sendable, CaseIterable {
     case sharedHeatmap
     /// The source's name and the value.
     case text
+    /// The provider's logo alone, red from 90 % (SPEC §11.4).
+    case logo
+}
+
+/// FR-12: one menu bar item, or one per provider; saved under `menuBarItems`.
+public enum MenuBarItems: String, Sendable, CaseIterable {
+    case one, perProvider
+}
+
+/// FR-12: how the menu bar builder in Settings groups the sources. Read from `menuBarMode` and `menuBarItems` and
+/// written back to them, never saved itself.
+public enum MenuBarLayout: String, Sendable, CaseIterable {
+    /// One provider (or the highest window), optionally with GitHub.
+    case single
+    /// `eachProvider`: every provider with its own glyph and logo.
+    case sideBySide
+    /// `allInOne`: one shared glyph for two providers.
+    case combined
+    /// `MenuBarItems.perProvider`: an item for each provider.
+    case separate
+    /// `githubToday`.
+    case github
+
+    public init(mode: MenuBarMode, items: MenuBarItems) {
+        switch mode {
+        case .eachProvider: self = .sideBySide
+        case .allInOne: self = .combined
+        case .githubToday: self = .github
+        default: self = items == .perProvider ? .separate : .single
+        }
+    }
+
+    /// What this layout saves when chosen while `mode` is saved: `mode`'s value where the layout can show it.
+    public func settings(from mode: MenuBarMode) -> (mode: MenuBarMode, items: MenuBarItems) {
+        let value = [.primary, .weekly, .highest, .iconOnly, .primaryAndGitHub].contains(mode) ? mode : .primary
+        switch self {
+        case .single: return (value, .one)
+        case .sideBySide: return (.eachProvider, .one)
+        case .combined: return (.allInOne, .one)
+        case .separate: return ([.weekly, .iconOnly].contains(value) ? value : .primary, .perProvider)
+        case .github: return (.githubToday, .one)
+        }
+    }
+
+    /// The layouts whose sources are on: `modes` are `MenuBarMode.offered`, `providers` the enabled providers with
+    /// limits. `single` stays as the icon only label with every source off.
+    public static func offered(modes: [MenuBarMode], providers: Int) -> [Self] {
+        let layouts = allCases.filter { layout in
+            switch layout {
+            case .single: modes.contains(.primary)
+            case .sideBySide, .combined, .separate: providers > 1
+            case .github: modes.contains(.githubToday)
+            }
+        }
+        return layouts.isEmpty ? [.single] : layouts
+    }
 }
 
 /// FR-51: the label's color; saved under `menuBarTint`, a custom color as hex under `menuBarColor`.
@@ -59,14 +117,18 @@ public struct MenuBarLabel: Equatable, Sendable {
     /// GitHub, the days with contributions this week of 7.
     public var companion: Double?
     public var isStale = false
-    /// The provider's symbol when `highest` chose among more than one provider (SPEC §7.7).
+    /// The provider's symbol while more than one provider is on (SPEC §7.7).
     public var badge: String?
     /// Whose activity the heatmap style draws.
     public var source: BlockID?
+    /// `eachProvider`: the other providers' labels, drawn after this one in registry order.
+    public var others: [MenuBarLabel]
+    /// `allInOne`: whose window `companion` is, when it is another provider's.
+    public var companionSource: BlockID?
 
     public init(
         text: String, title: String, meter: Double? = nil, companion: Double? = nil, isStale: Bool = false,
-        badge: String? = nil, source: BlockID? = nil
+        badge: String? = nil, source: BlockID? = nil, others: [MenuBarLabel] = [], companionSource: BlockID? = nil
     ) {
         self.text = text
         self.title = title
@@ -75,6 +137,15 @@ public struct MenuBarLabel: Equatable, Sendable {
         self.isStale = isStale
         self.badge = badge
         self.source = source
+        self.others = others
+        self.companionSource = companionSource
+    }
+
+    /// The labels as drawn side by side: this one without `others`, then `others`.
+    public var parts: [MenuBarLabel] {
+        var first = self
+        first.others = []
+        return [first] + others
     }
 
     /// `mode` is resolved (`MenuBarMode.resolved`); `providers` are the enabled ones in registry order; `provider` is
@@ -93,6 +164,21 @@ public struct MenuBarLabel: Equatable, Sendable {
         case .primary: self = limits(.session)
         case .weekly: self = limits(.weekly)
         case .highest: self = limits(nil)
+        case .eachProvider:
+            // Each provider falls back within its own windows: another provider's value would sit under its symbol.
+            let each = providers.map { Self.limits(.session, of: $0, among: [$0], at: now, locale) }
+            self = each.first ?? limits(.session)
+            others = Array(each.dropFirst())
+        case .allInOne:
+            // ponytail: two providers in one glyph; a third waits for a third ring.
+            let each = providers.prefix(2).map { Self.limits(.session, of: $0, among: [$0], at: now, locale) }
+            self = each.first ?? limits(.session)
+            guard each.count == 2 else { break }
+            self = Self(
+                text: each.map(\.text).joined(separator: " · "), title: each.map(\.title).joined(separator: ", "),
+                meter: each[0].meter, companion: each[1].meter, isStale: each.contains(where: \.isStale),
+                source: each[0].source, companionSource: each[1].source)
+            return
         case .githubToday:
             self.init(
                 text: gitHubText, title: "GitHub", meter: github.map { Double($0.level) / 4 },
@@ -105,6 +191,17 @@ public struct MenuBarLabel: Equatable, Sendable {
             self = providers.isEmpty ? Self(text: "", title: "contribusage") : limits(.session)
             text = ""
         }
+        // SPEC §7.7: with more than one provider the provider's symbol tells whose value it is.
+        guard providers.count > 1 else { return }
+        let symbol = { (label: Self) in
+            providers.first { .provider($0.descriptor.id) == label.source }?.descriptor.symbolName
+        }
+        badge = symbol(self)
+        others = others.map {
+            var other = $0
+            other.badge = symbol(other)
+            return other
+        }
     }
 
     /// The provider's first window of `kind`, else the highest window across providers, else `?` (FR-12, US-1).
@@ -112,7 +209,7 @@ public struct MenuBarLabel: Equatable, Sendable {
         _ kind: WindowKind?, of provider: Provider?, among providers: [Provider], at now: Date, _ locale: Locale
     ) -> Self {
         if let kind, let provider, let window = provider.limits?.value.windows.first(where: { $0.kind == kind }) {
-            return Self(window, of: provider, badge: nil, at: now, locale: locale)
+            return Self(window, of: provider, at: now, locale: locale)
         }
         // A reset window's value is unknown (FR-11), so it never counts.
         let highest = providers.flatMap { provider in
@@ -125,20 +222,18 @@ public struct MenuBarLabel: Equatable, Sendable {
                 text: padded("?"), title: shown?.descriptor.displayName ?? "contribusage",
                 source: shown.map { .provider($0.descriptor.id) })
         }
-        // SPEC §7.7: with more than one provider the provider's symbol tells whose window it is.
-        let badge = providers.count > 1 ? highest.provider.descriptor.symbolName : nil
-        return Self(highest.window, of: highest.provider, badge: badge, at: now, locale: locale)
+        return Self(highest.window, of: highest.provider, at: now, locale: locale)
     }
 
     /// A window as `~23%`, with its provider's other window as the companion.
-    private init(_ window: UsageWindow, of provider: Provider, badge: String?, at now: Date, locale: Locale) {
+    private init(_ window: UsageWindow, of provider: Provider, at now: Date, locale: Locale) {
         let stale = provider.descriptor.limitsStaleAfter.flatMap { provider.limits?.isStale(at: now, after: $0) }
         let windows = provider.limits?.value.windows ?? []
         let other = windows.first { $0.kind == (window.kind == .weekly ? .session : .weekly) && $0 != window }
         self.init(
             text: Self.padded((stale == true ? "~" : "") + window.percentText(at: now, locale: locale)),
             title: provider.descriptor.displayName, meter: Self.fraction(window, at: now),
-            companion: other.flatMap { Self.fraction($0, at: now) }, isStale: stale == true, badge: badge,
+            companion: other.flatMap { Self.fraction($0, at: now) }, isStale: stale == true,
             source: .provider(provider.descriptor.id))
     }
 

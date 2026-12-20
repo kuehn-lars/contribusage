@@ -120,8 +120,35 @@ struct ErrorLine: View {
 }
 
 extension ProviderDescriptor {
-    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042).
-    var icon: Image { NSImage(named: id.rawValue) == nil ? Image(systemName: symbolName) : Image(id.rawValue) }
+    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042), in
+    /// the logo style of FR-51; `hidden` gives the symbol, for rows that need an icon.
+    func icon(_ logos: ProviderLogoStyle) -> Image {
+        guard NSImage(named: id.rawValue) != nil, logos == .color || logos == .monochrome else {
+            return Image(systemName: symbolName)
+        }
+        // `renderingMode(nil)` would draw the asset's original colors and lose a template asset's text color.
+        if logos == .monochrome { return Image(id.rawValue).renderingMode(.template) }
+        // A template logo may have a colored version, `<id>-colored` (FR-51 logos `color`).
+        return NSImage(named: id.rawValue + "-colored") == nil ? Image(id.rawValue) : Image(id.rawValue + "-colored")
+    }
+
+    /// FR-51, SPEC §11.4: the `<id>-brand` color set from `Logos.xcassets` with the `brand` colors, else the heatmap hue;
+    /// the text color in `monochrome`.
+    func nsColor(_ palette: ProviderPalette) -> NSColor {
+        switch palette {
+        case .brand: NSColor(named: id.rawValue + "-brand") ?? NSColor(heatmapHue.color)
+        case .system: NSColor(heatmapHue.color)
+        case .monochrome: .labelColor
+        }
+    }
+
+    /// `nsColor(_:)` for SwiftUI.
+    func color(_ palette: ProviderPalette) -> Color { Color(nsColor: nsColor(palette)) }
+}
+
+extension ProviderPalette {
+    /// GitHub's color: green (SPEC §11.4), the text color in `monochrome`.
+    var gitHub: NSColor { self == .monochrome ? .labelColor : .systemGreen }
 }
 
 /// Symbol, title, an optional subtitle and the age of the section's data (SPEC §11.2).
@@ -129,7 +156,8 @@ struct SectionHeader: View {
     let title: String
     /// What VoiceOver reads when the title needs more words.
     var spokenTitle: String?
-    let icon: Image
+    /// `nil`: no icon (FR-51, logos `hidden`).
+    let icon: Image?
     var subtitle: String?
     let fetchedAt: Date?
 
@@ -138,7 +166,7 @@ struct SectionHeader: View {
             Label {
                 Text(title)
             } icon: {
-                icon
+                if let icon { icon }
             }.font(.headline)
                 .accessibilityLabel(spokenTitle ?? title).accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(.secondary) }

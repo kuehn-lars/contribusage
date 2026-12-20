@@ -113,7 +113,7 @@ private struct BlockRows: View {
                 Label {
                     Text(descriptor.displayName)
                 } icon: {
-                    descriptor.icon
+                    descriptor.icon(appState.providerLogos)
                 }, "Off: turn it on in Providers.",
                 descriptor.capabilities
             )

@@ -71,6 +71,25 @@ import Observation
     var menuBarColor = UserDefaults.standard.string(forKey: "menuBarColor") ?? "D97757" {
         didSet { UserDefaults.standard.set(menuBarColor, forKey: "menuBarColor") }
     }
+    /// FR-51: saved under `providerColors`.
+    var providerColors =
+        UserDefaults.standard.string(forKey: "providerColors").flatMap(ProviderPalette.init) ?? .brand
+    {
+        didSet { UserDefaults.standard.set(providerColors.rawValue, forKey: "providerColors") }
+    }
+    /// FR-12: saved under `menuBarItems`; with `perProvider` a second item shows the second provider.
+    var menuBarItems = UserDefaults.standard.string(forKey: "menuBarItems").flatMap(MenuBarItems.init) ?? .one {
+        didSet {
+            UserDefaults.standard.set(menuBarItems.rawValue, forKey: "menuBarItems")
+            applyDemand()
+        }
+    }
+    /// FR-51: saved under `providerLogos`.
+    var providerLogos =
+        UserDefaults.standard.string(forKey: "providerLogos").flatMap(ProviderLogoStyle.init) ?? .color
+    {
+        didSet { UserDefaults.standard.set(providerLogos.rawValue, forKey: "providerLogos") }
+    }
     /// `nil` in previews, which never open Settings.
     @ObservationIgnored private(set) var registry: ProviderRegistry?
     /// `nil` in previews.
@@ -133,7 +152,7 @@ import Observation
     }
 
     /// SPEC §11.1; hiding a section changes nothing here (FR-46).
-    func menuBarLabel(at now: Date) -> MenuBarLabel {
+    func menuBarLabel(at now: Date, mode: MenuBarMode? = nil) -> MenuBarLabel {
         let github = github.snapshot.map {
             let meters = ContributionStats.menuBarMeters(days: $0.value.calendar.days, now: now, calendar: .current)
             return (
@@ -142,13 +161,34 @@ import Observation
             )
         }
         return MenuBarLabel(
-            mode: resolvedMenuBarMode, provider: shownMenuBarProvider,
+            mode: mode ?? resolvedMenuBarMode, provider: shownMenuBarProvider,
             providers: menuBarProviders.map { ($0.descriptor, $0.limits?.snapshot) }, github: github, at: now)
+    }
+
+    /// FR-12: the labels of the menu bar items, one per enabled provider with `perProvider` (each in its own provider's
+    /// session, weekly or icon only), else the one label.
+    func menuBarLabels(at now: Date, mode: MenuBarMode? = nil, items: MenuBarItems? = nil) -> [MenuBarLabel] {
+        let mode = mode ?? resolvedMenuBarMode
+        guard (items ?? menuBarItems) == .perProvider, mode.usesProviders || mode == .iconOnly,
+            menuBarProviders.count > 1
+        else {
+            return [menuBarLabel(at: now, mode: mode)]
+        }
+        return menuBarProviders.map { group in
+            var label = MenuBarLabel(
+                mode: [.weekly, .iconOnly].contains(mode) ? mode : .primary, provider: group.id,
+                providers: [(group.descriptor, group.limits?.snapshot)], github: nil, at: now)
+            label.badge = group.descriptor.symbolName  // two items: the logo tells them apart
+            return label
+        }
     }
 
     /// FR-46: what the menu bar label uses: GitHub's value, and the activity its heatmap styles draw (FR-51).
     private var menuBarSources: Set<BlockID> {
-        let heatmap = menuBarHeatmapSources(menuBarLabel(at: time.now), style: menuBarStyle)
+        let labels = menuBarLabels(at: time.now)
+        let heatmap = labels.flatMap { label in
+            label.parts.flatMap { menuBarHeatmapSources($0, style: label.partStyle(menuBarStyle)) }
+        }
         return Set(heatmap).union(resolvedMenuBarMode.usesGitHub ? [.github] : [])
     }
 

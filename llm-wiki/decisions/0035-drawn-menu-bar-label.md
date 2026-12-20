@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-035]
 tags: [menu-bar, ui, design]
 tracks: [App/MenuBar/MenuBarArt.swift, App/MenuBar/MenuBarItem.swift, Packages/ContribusageKit/Sources/ContribusageCore/Models/MenuBarLabel.swift, Packages/ContribusageKit/Sources/ContribusageGitHub/GitHubReport.swift]
@@ -32,4 +32,5 @@ T-5.10 shipped the label as an SF Symbol gauge plus text, rendered as a template
 - T-5.22 (2026-10-04): the GitHub modes drew an empty, grey glyph, since contributions have no limit to fill. The glyph now fills to today's contribution level of four, the GitHub hue of the heatmap, and the rings' inner ring to the week's days with contributions of seven (`ContributionStats.menuBarMeters`), so a day without contributions yet still shows the week in color. Both are activity: `MenuBarArt` keeps them out of the red and orange limit colors.
 - T-5.22: `iconOnly` kept only the outer ring; it now keeps the companion as well.
 - T-5.22: three digits of trailing figure spaces left an empty gap at the label's right edge in the common two-digit case. The padding now goes in front and reserves two digits: the label ends at its value, the percent sign stays put from 0 to 99 %, and only `100%` widens it by one digit. The rings and the ring shrank from 17 and 18 pt to 15 and 16 pt, closer to the system's status item glyphs next to 13 pt text.
+- T-7.7 ([[decisions/0044-provider-palettes]]): `eachProvider` draws one part per provider through the same styles, and the provider tint follows the palette.
 - Revisit when `MenuBarExtra` gains colored labels natively, or if a macOS release stops passing the status item's appearance to the handler.

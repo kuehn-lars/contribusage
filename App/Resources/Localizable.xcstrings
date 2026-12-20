@@ -132,6 +132,16 @@
     "@%@" : {
       "shouldTranslate" : false
     },
+    "A menu bar item per provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eintrag in der Menüleiste pro Anbieter"
+          }
+        }
+      }
+    },
     "AI coding tool usage and GitHub contributions in the menu bar." : {
       "localizations" : {
         "de" : {
@@ -192,6 +202,16 @@
         }
       }
     },
+    "Add today's GitHub contributions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heutige GitHub-Beiträge anhängen"
+          }
+        }
+      }
+    },
     "Advanced" : {
       "localizations" : {
         "de" : {
@@ -248,6 +268,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blöcke"
+          }
+        }
+      }
+    },
+    "Brand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke"
           }
         }
       }
@@ -342,12 +372,12 @@
         }
       }
     },
-    "Color" : {
+    "Colors" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Farbe"
+            "value" : "Farben"
           }
         }
       }
@@ -458,26 +488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token auf GitHub erstellen …"
-          }
-        }
-      }
-    },
-    "Current session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuelle Sitzung"
-          }
-        }
-      }
-    },
-    "Current session and GitHub" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuelle Sitzung und GitHub"
           }
         }
       }
@@ -645,16 +655,6 @@
     "GitHub" : {
       "shouldTranslate" : false
     },
-    "GitHub contributions today" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub-Beiträge heute"
-          }
-        }
-      }
-    },
     "Heatmap" : {
       "localizations" : {
         "de" : {
@@ -685,12 +685,12 @@
         }
       }
     },
-    "Highest limit" : {
+    "Highest" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Höchstes Limit"
+            "value" : "Höchstes"
           }
         }
       }
@@ -705,12 +705,32 @@
         }
       }
     },
+    "Icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        }
+      }
+    },
     "Icon only" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Symbol"
+          }
+        }
+      }
+    },
+    "In color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbig"
           }
         }
       }
@@ -785,6 +805,16 @@
         }
       }
     },
+    "Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau"
+          }
+        }
+      }
+    },
     "Limits" : {
       "localizations" : {
         "de" : {
@@ -825,6 +855,26 @@
         }
       }
     },
+    "Logo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logo"
+          }
+        }
+      }
+    },
+    "Logos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logos"
+          }
+        }
+      }
+    },
     "MIT License" : {
       "localizations" : {
         "de" : {
@@ -841,6 +891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menüleiste"
+          }
+        }
+      }
+    },
+    "Menu bar color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe in der Menüleiste"
           }
         }
       }
@@ -975,6 +1035,16 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
     "Off: turn it on in Providers." : {
       "localizations" : {
         "de" : {
@@ -1011,6 +1081,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Mac"
+          }
+        }
+      }
+    },
+    "One icon, a value per provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Symbol, ein Wert pro Anbieter"
+          }
+        }
+      }
+    },
+    "One provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Anbieter"
           }
         }
       }
@@ -1061,6 +1151,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eigener Pfad"
+          }
+        }
+      }
+    },
+    "Palette" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palette"
           }
         }
       }
@@ -1235,12 +1335,42 @@
         }
       }
     },
+    "Separate items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennte Einträge"
+          }
+        }
+      }
+    },
     "Server error %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serverfehler %lld"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung"
+          }
+        }
+      }
+    },
+    "Session, week or highest limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung, Woche oder höchstes Limit"
           }
         }
       }
@@ -1265,12 +1395,12 @@
         }
       }
     },
-    "Show" : {
+    "Shared icon" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anzeigen"
+            "value" : "Gemeinsames Symbol"
           }
         }
       }
@@ -1281,6 +1411,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rohausgabe anzeigen"
+          }
+        }
+      }
+    },
+    "Shown before a provider's value while more than one provider is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steht vor dem Wert eines Anbieters, solange mehr als ein Anbieter eingeschaltet ist."
+          }
+        }
+      }
+    },
+    "Shows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt"
+          }
+        }
+      }
+    },
+    "Side by side" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebeneinander"
           }
         }
       }
@@ -1335,12 +1495,22 @@
         }
       }
     },
-    "Style" : {
+    "Symbols" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stil"
+            "value" : "Symbole"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         }
       }
@@ -1431,6 +1601,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Today's contributions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heutige Beiträge"
           }
         }
       }
@@ -1615,12 +1795,12 @@
         }
       }
     },
-    "Weekly limit" : {
+    "Week" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wöchentliches Limit"
+            "value" : "Woche"
           }
         }
       }
@@ -1710,6 +1890,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gerade aktualisiert"
+          }
+        }
+      }
+    },
+    "Each provider with its own icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Anbieter mit eigenem Symbol"
           }
         }
       }

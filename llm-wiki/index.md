@@ -65,6 +65,7 @@ Every page in the vault, one line each. Read this first to pick the pages a task
 - [[decisions/0041-codex-local-usage-metadata]]: ADR-041, Codex limits and activity from local rollout metadata
 - [[decisions/0042-provider-logos]]: ADR-042, provider logos in the app and README screenshots, neutral symbols as the fallback
 - [[decisions/0043-codex-limit-checks]]: ADR-043, Codex limits checked through its app server, the newest of check and session file wins
+- [[decisions/0044-provider-palettes]]: ADR-044, `eachProvider` shows both providers with logos; `brand` or `system` palette colors each provider
 
 ## Research
 - [[research/r-1-probe-cost]]: R-1, a `/usage` probe costs no plan quota but about 1.7 s CPU; default 5 min, minimum 1 min

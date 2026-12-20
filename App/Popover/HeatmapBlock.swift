@@ -194,7 +194,8 @@ extension AppState {
                 values: Dictionary(uniqueKeysWithValues: contributions.map { ($0.date, $0.count) }),
                 levels: Dictionary(uniqueKeysWithValues: contributions.map { ($0.date, $0.level.rawValue) }))
             let stale = github.snapshot?.isStale(at: now, after: GitHubReport.policy.staleAfter) ?? false
-            return ShownLayer(layer: layer, color: .green, dimmed: stale || github.isFailed)
+            return ShownLayer(
+                layer: layer, color: Color(nsColor: providerColors.gitHub), dimmed: stale || github.isFailed)
         case .provider(let id):
             let group = group(id)
             let reported = group.activity?.snapshot?.value.days ?? []  // oldest first
@@ -204,7 +205,7 @@ extension AppState {
                 source, name: group.descriptor.displayName,
                 values: Dictionary(uniqueKeysWithValues: shown.map { ($0, tokens[$0, default: 0]) }))
             return ShownLayer(
-                layer: layer, color: group.descriptor.heatmapHue.color, dimmed: group.activity?.isFailed ?? false)
+                layer: layer, color: group.descriptor.color(providerColors), dimmed: group.activity?.isFailed ?? false)
         case .heatmap:
             return nil
         }

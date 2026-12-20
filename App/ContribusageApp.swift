@@ -16,6 +16,15 @@ struct ContribusageApp: App {
             MenuBarItem().environment(appState)
         }
         .menuBarExtraStyle(.window)
+        // FR-12 `perProvider`: the second provider's own item, with the same popover.
+        // ponytail: two items for the two registered providers; a third provider needs a third scene.
+        // Read in `body`, so a change of the setting or of the providers re-inserts or removes the item.
+        MenuBarExtra(isInserted: .constant(appState.menuBarLabels(at: .now).count > 1)) {
+            PopoverView().environment(appState)
+        } label: {
+            MenuBarItem(slot: 1).environment(appState)
+        }
+        .menuBarExtraStyle(.window)
         Settings { SettingsView().environment(appState) }
     }
 }

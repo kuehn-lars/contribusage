@@ -7,6 +7,8 @@ enum MenuBarArt {
     /// Points: the status item centers the image vertically.
     private static let height: CGFloat = 18
     private static let gap: CGFloat = 4
+    /// Between two providers' parts (FR-12 `eachProvider`): wider than `gap`, so each logo groups with its own value.
+    private static let partGap: CGFloat = 9
     private static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
 
     /// A heatmap layer: its levels (0 to 4) of the last three weeks, oldest first, from a Sunday through today (the same
@@ -16,20 +18,35 @@ enum MenuBarArt {
         var color: NSColor?
     }
 
-    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order.
-    static func image(_ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, heatmap: [Layer] = []) -> NSImage {
-        let glyph = glyph(style, label, color, heatmap)
-        let text = style == .text ? label.title + (label.text.isEmpty ? "" : " ") : ""
+    /// `color` is the tint, `nil` for monochrome; `companionColor` the tint of `companionSource`'s inner ring
+    /// (`allInOne`); `heatmap` holds the layers in block order. `logos` draws the badge (FR-51); `showsTitle` names the
+    /// source in the text style.
+    static func image(
+        _ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, companionColor: NSColor? = nil,
+        heatmap: [Layer] = [], logos: ProviderLogoStyle = .monochrome, showsTitle: Bool = true
+    ) -> NSImage {
+        let glyph = glyph(style, label, color, companionColor ?? color, heatmap)
+        let text = style == .text && showsTitle ? label.title + (label.text.isEmpty ? "" : " ") : ""
         let attributed = NSMutableAttributedString(string: text, attributes: [.font: font])
-        if style != .ring {
+        if style != .ring && style != .logo {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
         }
-        let logo: NSImage? = if case .provider(let id)? = label.source { NSImage(named: id.rawValue) } else { nil }
+        let logo: NSImage? =
+            if case .provider(let id)? = label.source, logos != .symbols {
+                // A template logo may have a colored version, `<id>-colored`.
+                (logos == .color ? NSImage(named: id.rawValue + "-colored") : nil) ?? NSImage(named: id.rawValue)
+            } else {
+                nil
+            }
         let badge = label.badge.flatMap { symbol in
+            logos == .hidden ? nil : symbol
+        }.flatMap { symbol in
             logo
                 ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
         }
+        // `badge` is the logo whenever there is one.
+        let badgeKeepsColor = logos == .color && logo?.isTemplate == false
         let badgeWidth = badge.map { $0.size.width + gap } ?? 0
         let textWidth = attributed.length == 0 ? 0 : ceil(attributed.size().width)
         let glyphWidth = glyph.width + (glyph.width > 0 && textWidth > 0 ? gap : 0)
@@ -43,9 +60,13 @@ enum MenuBarArt {
             let fill = paint(isHeatmap ? nil : limit, color, stale: label.isStale)
             var x: CGFloat = 0
             if let badge {
-                badge.tinted(.labelColor).draw(
+                // The logo style has no meter, so the logo itself turns red from 90 % and fades while stale.
+                let warns = style == .logo && color != nil && (limit ?? 0) >= 0.9
+                let drawn =
+                    warns ? badge.tinted(.systemRed) : badgeKeepsColor ? badge : badge.tinted(.labelColor)
+                drawn.draw(
                     at: NSPoint(x: 0, y: (height - badge.size.height) / 2), from: .zero,
-                    operation: .sourceOver, fraction: 1)
+                    operation: .sourceOver, fraction: style == .logo && label.isStale ? 0.5 : 1)
                 x += badgeWidth
             }
             glyph.draw(x, fill)
@@ -54,7 +75,20 @@ enum MenuBarArt {
             let value = NSMutableAttributedString(attributedString: attributed)
             value.addAttribute(
                 .foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: value.length))
-            if color != nil && (style == .text || isHeatmap && (limit ?? 0) >= 0.9) {
+            if label.companionSource != nil, color != nil {
+                // `allInOne`: no logo tells the values apart, so each takes its provider's tint.
+                let values = (label.text as NSString).components(separatedBy: " · ")
+                let start = (text as NSString).length
+                let second = start + (values[0] as NSString).length + 3
+                value.addAttribute(
+                    .foregroundColor, value: paint(label.meter, color, stale: label.isStale),
+                    range: NSRange(location: start, length: (values[0] as NSString).length))
+                if values.count > 1 {
+                    value.addAttribute(
+                        .foregroundColor, value: paint(label.companion, companionColor, stale: label.isStale),
+                        range: NSRange(location: second, length: (values[1] as NSString).length))
+                }
+            } else if color != nil && (style == .text || isHeatmap && (limit ?? 0) >= 0.9) {
                 let range = NSRange(location: (text as NSString).length, length: (label.text as NSString).length)
                 value.addAttribute(
                     .foregroundColor, value: paint(limit, color, stale: label.isStale), range: range)
@@ -63,6 +97,24 @@ enum MenuBarArt {
             return true
         }
         image.accessibilityDescription = [label.title, label.text].filter { !$0.isEmpty }.joined(separator: " ")
+        // `joined` draws parts inside its own handler; a cached part would keep the first appearance's colors.
+        image.cacheMode = .never
+        return image
+    }
+
+    /// FR-12 `eachProvider`: the parts side by side, read by VoiceOver in order.
+    static func joined(_ parts: [NSImage]) -> NSImage {
+        guard parts.count > 1 else { return parts[0] }
+        let width = parts.map(\.size.width).reduce(0, +) + partGap * CGFloat(parts.count - 1)
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            var x: CGFloat = 0
+            for part in parts {
+                part.draw(at: NSPoint(x: x, y: 0), from: .zero, operation: .sourceOver, fraction: 1)
+                x += part.size.width + partGap
+            }
+            return true
+        }
+        image.accessibilityDescription = parts.compactMap(\.accessibilityDescription).joined(separator: ", ")
         return image
     }
 
@@ -81,9 +133,9 @@ enum MenuBarArt {
     /// Computed: a derived color resolves in the appearance it is made in, so it must be made while drawing.
     private static var track: NSColor { NSColor.labelColor.withAlphaComponent(0.25) }
 
-    private static func glyph(_ style: MenuBarStyle, _ label: MenuBarLabel, _ color: NSColor?, _ layers: [Layer])
-        -> Glyph
-    {
+    private static func glyph(
+        _ style: MenuBarStyle, _ label: MenuBarLabel, _ color: NSColor?, _ companionColor: NSColor?, _ layers: [Layer]
+    ) -> Glyph {
         let meter = label.meter ?? 0
         switch style {
         case .prompt:
@@ -94,7 +146,15 @@ enum MenuBarArt {
                 let lines = [(6.7, 9.0), (3.7, 12.0), (3.7, 7.5)].enumerated().map { row, line in
                     (x: x + line.0, y: mid + 5.5 - CGFloat(row) * 5.5, length: CGFloat(line.1))
                 }
-                bars(lines, filled: meter, fill: fill, width: 2.2)
+                guard let companion = label.companion, label.companionSource != nil else {
+                    return bars(lines, filled: meter, fill: fill, width: 2.2)
+                }
+                // `allInOne`: a code line per provider, the last one a neutral track.
+                bars([lines[0]], filled: meter, fill: fill, width: 2.2)
+                bars(
+                    [lines[1]], filled: companion, fill: paint(companion, companionColor, stale: label.isStale),
+                    width: 2.2)
+                bars([lines[2]], filled: 0, fill: fill, width: 2.2)
             }
         case .rings:
             return Glyph(width: 15) { x, fill in
@@ -103,7 +163,8 @@ enum MenuBarArt {
                 if let companion = label.companion {
                     let limit = label.source == .github ? nil : companion
                     ring(
-                        center, radius: 3.3, value: companion, fill: paint(limit, color, stale: label.isStale), width: 2
+                        center, radius: 3.3, value: companion, fill: paint(limit, companionColor, stale: label.isStale),
+                        width: 2
                     )
                 }
             }
@@ -163,7 +224,7 @@ enum MenuBarArt {
                     NSGraphicsContext.restoreGraphicsState()
                 }
             }
-        case .text:
+        case .text, .logo:
             return Glyph(width: 0) { _, _ in }
         }
     }
@@ -220,12 +281,13 @@ extension NSBezierPath {
 }
 
 extension NSImage {
-    /// A symbol drawn in `color`, resolved when drawn.
+    /// A symbol drawn in `color`, resolved when drawn. The image is only the mask, so a colored logo shows nothing of
+    /// its own color through a translucent `labelColor`.
     fileprivate func tinted(_ color: NSColor) -> NSImage {
         NSImage(size: size, flipped: false) { rect in
             self.draw(in: rect)
             color.set()
-            rect.fill(using: .sourceAtop)
+            rect.fill(using: .sourceIn)
             return true
         }
     }
