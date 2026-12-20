@@ -502,3 +502,4 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 - Same day: the menu bar settings moved from General into their own tab, rebuilt as a builder (live preview, layout cards, value, icon tiles, logos, colors). `MenuBarLayout` maps the cards to `menuBarMode` and `menuBarItems`. The shared icon is now one prompt or rings glyph with a value per provider in its color ([[decisions/0044-provider-palettes]]).
 - Same day: Codex's brand color is purple, and logos `color` draw the Lobe Icons color mark (`codex-colored`). Monochrome logos are recolored with `sourceIn`, which leaves no edge. All README screenshots redrawn from the real views inside a copy of the app bundle ([[guides/readme-design]]).
 - Same day: the Codex color mark fills its `>_` with white, as in the original, instead of letting the background show through.
+- Same day: version 1.2 (build 3) for the menu bar builder, provider colors and logos (#65).
