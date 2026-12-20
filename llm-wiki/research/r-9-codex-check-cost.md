@@ -1,13 +1,13 @@
 ---
 type: research
-status: open
+status: answered
 updated: 2026-12-20
 tracks: [Packages/ContribusageKit/Sources/ContribusageCodex]
 tags: [research, provider, codex, scheduling, energy]
 ---
 # R-9: Codex check cost
 
-- **Spec:** SPEC §8.5, §12, NFR-5 · **Blocks:** nothing; the long idle run is due before release
+- **Spec:** SPEC §8.5, §12, NFR-5 · **Blocks:** nothing · **Answered:** 2026-12-20
 
 ## Question
 
@@ -26,6 +26,10 @@ Codex CLI 0.179.0 on an Apple M3. `codex app-server` over standard input and out
 - The result holds an account ID, credits and the same windows as the session files, under camel case names.
 - Starting the app server opens Codex's own state databases. It created no session file.
 
+- **In the app.** The Release build of the branch was started with `open`, so without the shell's environment, as from Finder, with Codex checked every minute. It found `codex` through the login shell, and every check saved a snapshot with origin `poll`.
+- **Quota.** Ten checks over ten minutes changed no percentage, while Codex wrote no session file. Together with the five checks above there is no sign that a check costs quota.
+- **App CPU.** With Claude Code probing every minute as well, the app used 0.35 % of one core with Codex checked every minute and 0.25 % with it checked every hour (10 and 5 minutes). A check every minute therefore adds about 0.1 %, and the 5 min default about 0.02 %. The footprint stayed at 27 MB.
+
 ## Outcome
 
-[[decisions/0043-codex-limit-checks]]. Open: percentages over a longer idle run with checks every minute.
+[[decisions/0043-codex-limit-checks]] keeps Claude Code's policy, 5 min by default and 1 min at the fastest.

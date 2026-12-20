@@ -1796,7 +1796,7 @@ Decisions are recorded as ADR pages in [`llm-wiki/decisions/`](llm-wiki/decision
 | Q-8 | Could Claude Code's `stats-cache.json` (behind `/stats`) fill heatmap days that Claude Code already deleted from its transcripts? It is undocumented, versioned and updated with a lag; not used (ADR-032) | Nothing | Open |
 | R-7 | Which Pro and other plan variants produce usable local observations? Compare fresh CLI rollouts with `/status` or the official read-only RPC, including weekly-only, missing-plan, logged-out and API billing cases. | Claims of support for additional plan variants | Plus matched App Server (0.179.0). Pro and other variants open |
 | R-8 | Which rollouts and lifecycle fields enable accurate daily usage? Verify complete counters, context estimates, repeats, cache writes, forks, archives, disabled persistence, custom homes, retention and incremental watcher cost. | T-7.1 activity and watch rules | 0.179.0 baseline in §8.5.6. Forks, compressed logs, nonzero cache writes and retention remain open. Performance in T-7.3 |
-| R-9 | What does a Codex limits check cost the Mac and the plan? | Nothing; confirm before release | About 0.1 s CPU, no change over five checks (0.179.0). A longer idle run is open |
+| R-9 | What does a Codex limits check cost the Mac and the plan? | Nothing; confirm before release | Answered: about 0.1 s CPU per check, no quota change over fifteen checks, about 0.02 % app CPU at the 5 min default (0.179.0) |
 
 ### 19.2 Risks
 
