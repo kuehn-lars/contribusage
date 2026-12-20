@@ -7,6 +7,8 @@ enum MenuBarArt {
     /// Points: the status item centers the image vertically.
     private static let height: CGFloat = 18
     private static let gap: CGFloat = 4
+    /// Between two providers' parts (FR-12 `eachProvider`): wider than `gap`, so each logo groups with its own value.
+    private static let partGap: CGFloat = 9
     private static let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
 
     /// A heatmap layer: its levels (0 to 4) of the last three weeks, oldest first, from a Sunday through today (the same
@@ -16,10 +18,15 @@ enum MenuBarArt {
         var color: NSColor?
     }
 
-    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order.
-    static func image(_ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, heatmap: [Layer] = []) -> NSImage {
+    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order. `keepsLogoColor` draws a
+    /// logo that is not a template in its own colors (FR-51 `brand`); `showsTitle` names the source in the text style.
+    static func image(
+        _ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, heatmap: [Layer] = [],
+        keepsLogoColor: Bool = false,
+        showsTitle: Bool = true
+    ) -> NSImage {
         let glyph = glyph(style, label, color, heatmap)
-        let text = style == .text ? label.title + (label.text.isEmpty ? "" : " ") : ""
+        let text = style == .text && showsTitle ? label.title + (label.text.isEmpty ? "" : " ") : ""
         let attributed = NSMutableAttributedString(string: text, attributes: [.font: font])
         if style != .ring {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
@@ -30,6 +37,7 @@ enum MenuBarArt {
                 ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
         }
+        let badgeKeepsColor = keepsLogoColor && badge === logo && logo?.isTemplate == false
         let badgeWidth = badge.map { $0.size.width + gap } ?? 0
         let textWidth = attributed.length == 0 ? 0 : ceil(attributed.size().width)
         let glyphWidth = glyph.width + (glyph.width > 0 && textWidth > 0 ? gap : 0)
@@ -43,7 +51,7 @@ enum MenuBarArt {
             let fill = paint(isHeatmap ? nil : limit, color, stale: label.isStale)
             var x: CGFloat = 0
             if let badge {
-                badge.tinted(.labelColor).draw(
+                (badgeKeepsColor ? badge : badge.tinted(.labelColor)).draw(
                     at: NSPoint(x: 0, y: (height - badge.size.height) / 2), from: .zero,
                     operation: .sourceOver, fraction: 1)
                 x += badgeWidth
@@ -63,6 +71,22 @@ enum MenuBarArt {
             return true
         }
         image.accessibilityDescription = [label.title, label.text].filter { !$0.isEmpty }.joined(separator: " ")
+        return image
+    }
+
+    /// FR-12 `eachProvider`: the parts side by side, read by VoiceOver in order.
+    static func joined(_ parts: [NSImage]) -> NSImage {
+        guard parts.count > 1 else { return parts[0] }
+        let width = parts.map(\.size.width).reduce(0, +) + partGap * CGFloat(parts.count - 1)
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            var x: CGFloat = 0
+            for part in parts {
+                part.draw(at: NSPoint(x: x, y: 0), from: .zero, operation: .sourceOver, fraction: 1)
+                x += part.size.width + partGap
+            }
+            return true
+        }
+        image.accessibilityDescription = parts.compactMap(\.accessibilityDescription).joined(separator: ", ")
         return image
     }
 

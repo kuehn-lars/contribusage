@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-034]
 tags: [popover, layout, settings]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Models/PopoverLayout.swift, App/Settings/PopoverTab.swift]

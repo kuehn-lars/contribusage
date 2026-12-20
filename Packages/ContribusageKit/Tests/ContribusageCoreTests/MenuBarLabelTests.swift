@@ -82,6 +82,30 @@ private func label(
     #expect(label(.weekly, [limits("a", (.session, 5))]).text == pad + "5%")
 }
 
+/// FR-12 `eachProvider`: every enabled provider's session side by side, each falling back within its own windows.
+@Test func eachProviderShowsEverySessionSideBySide() {
+    let first = limits("a", symbol: "sparkle", (.session, 23), (.weekly, 51))
+    let second = limits("b", symbol: "terminal", (.weekly, 77))
+    #expect(
+        label(.eachProvider, [first, second])
+            == MenuBarLabel(
+                text: "23%", title: "a", meter: 0.23, companion: 0.51, badge: "sparkle", source: .provider(a),
+                others: [MenuBarLabel(text: "77%", title: "b", meter: 0.77, badge: "terminal", source: .provider(b))]))
+    #expect(label(.eachProvider, [first, second]).parts.map(\.source) == [.provider(a), .provider(b)])
+    #expect(label(.eachProvider, [first]) == label(.primary, [first]))
+}
+
+/// SPEC §7.7: with more than one provider on, every provider's label carries its symbol, so it tells whose value it is.
+@Test func theSymbolMarksTheProviderOnceMoreThanOneIsOn() {
+    let first = limits("a", symbol: "sparkle", (.session, 23))
+    let second = limits("b", symbol: "terminal", (.session, 5))
+    #expect(label(.primary, [first, second]).badge == "sparkle")
+    #expect(label(.primary, provider: "b", [first, second]).badge == "terminal")
+    #expect(label(.primaryAndGitHub, [first, second], github: (7, 2, 3, false)).badge == "sparkle")
+    #expect(label(.githubToday, [first, second], github: (7, 2, 3, false)).badge == nil)
+    #expect(label(.primary, [first]).badge == nil)
+}
+
 @Test func staleValuesAreMarked() {
     let stale = label(.primary, [limits("a", age: 1801, (.session, 23))])
     #expect(stale.text == "~23%")
@@ -114,7 +138,8 @@ private func label(
 /// is, `iconOnly` with every source off.
 @Test func onlyModesOfSourcesThatAreOnAreOffered() {
     #expect(MenuBarMode.offered(providers: true, github: true) == MenuBarMode.allCases)
-    #expect(MenuBarMode.offered(providers: true, github: false) == [.primary, .weekly, .highest, .iconOnly])
+    #expect(
+        MenuBarMode.offered(providers: true, github: false) == [.primary, .weekly, .highest, .eachProvider, .iconOnly])
     #expect(MenuBarMode.offered(providers: false, github: true) == [.githubToday, .iconOnly])
     func resolved(_ mode: MenuBarMode, providers: Bool, github: Bool) -> MenuBarMode {
         mode.resolved(among: MenuBarMode.offered(providers: providers, github: github))

@@ -71,6 +71,12 @@ import Observation
     var menuBarColor = UserDefaults.standard.string(forKey: "menuBarColor") ?? "D97757" {
         didSet { UserDefaults.standard.set(menuBarColor, forKey: "menuBarColor") }
     }
+    /// FR-51: saved under `providerColors`.
+    var providerColors =
+        UserDefaults.standard.string(forKey: "providerColors").flatMap(ProviderPalette.init) ?? .brand
+    {
+        didSet { UserDefaults.standard.set(providerColors.rawValue, forKey: "providerColors") }
+    }
     /// `nil` in previews, which never open Settings.
     @ObservationIgnored private(set) var registry: ProviderRegistry?
     /// `nil` in previews.
@@ -148,7 +154,8 @@ import Observation
 
     /// FR-46: what the menu bar label uses: GitHub's value, and the activity its heatmap styles draw (FR-51).
     private var menuBarSources: Set<BlockID> {
-        let heatmap = menuBarHeatmapSources(menuBarLabel(at: time.now), style: menuBarStyle)
+        let label = menuBarLabel(at: time.now)
+        let heatmap = label.parts.flatMap { menuBarHeatmapSources($0, style: label.partStyle(menuBarStyle)) }
         return Set(heatmap).union(resolvedMenuBarMode.usesGitHub ? [.github] : [])
     }
 

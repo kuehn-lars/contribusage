@@ -13,7 +13,7 @@ struct ProviderGroup: View {
             SectionHeader(
                 title: group.title,
                 spokenTitle: group.plan.map { String(localized: "\(descriptor.displayName), \($0) plan") },
-                icon: descriptor.icon,
+                icon: descriptor.icon(appState.providerColors),
                 fetchedAt: group.limits?.snapshot?.fetchedAt)
             ForEach(appState.layout.shownSections(of: group.id), id: \.self) { section in
                 switch section {
@@ -43,6 +43,7 @@ struct ProviderGroup: View {
 struct LimitsSection: View {
     let report: LimitsReport
     let descriptor: ProviderDescriptor
+    @Environment(AppState.self) private var appState
     @Environment(\.now) private var now
 
     var body: some View {
@@ -75,7 +76,7 @@ struct LimitsSection: View {
 
     /// SPEC §11.4.
     private func color(_ percent: Double) -> Color {
-        percent >= 90 ? .red : percent >= 70 ? .orange : .accentColor
+        percent >= 90 ? .red : percent >= 70 ? .orange : descriptor.color(appState.providerColors)
     }
 
     /// SPEC §11.7: "Claude Code, Current session, 23 percent used, resets in 2 hours 10 minutes".
@@ -148,6 +149,7 @@ extension Insights.Ranking {
 struct ActivitySection: View {
     let report: ActivityReport
     let descriptor: ProviderDescriptor
+    @Environment(AppState.self) private var appState
     @Environment(\.now) private var now
 
     var body: some View {
@@ -161,7 +163,10 @@ struct ActivitySection: View {
                 Chart(figures.week, id: \.day) {
                     // Today in full, the days before muted.
                     BarMark(x: .value("Day", $0.day, unit: .day), y: .value("Tokens", $0.tokens), width: .ratio(0.6))
-                        .foregroundStyle(Color.accentColor.opacity($0.day == figures.week.last?.day ? 1 : 0.45))
+                        .foregroundStyle(
+                            descriptor.color(appState.providerColors).opacity(
+                                $0.day == figures.week.last?.day ? 1 : 0.45)
+                        )
                         .cornerRadius(2)
                 }
                 .chartXAxis(.hidden)

@@ -26,8 +26,8 @@ struct MenuBarItem: View {
 extension AppState {
     /// The label as drawn; `style` overrides the saved one for the previews in Settings.
     func menuBarImage(at now: Date, style: MenuBarStyle? = nil) -> NSImage {
-        let style = style ?? menuBarStyle
         let label = menuBarLabel(at: now)
+        let style = label.partStyle(style ?? menuBarStyle)
         let days = HeatmapLayer.days(through: now, calendar: .current)
         // The current week and the two before it, from Sunday (`days` ends today).
         let shown = days.suffix(14 + Calendar.current.component(.weekday, from: now))
@@ -35,13 +35,20 @@ extension AppState {
             let layer = self.layer(source, days: days, at: now)?.layer
             return shown.map { layer?.levels[$0] ?? 0 }
         }
-        // The label's source takes the tint; the other layers keep their hues (SPEC §11.4).
-        let layers = menuBarHeatmapSources(label, style: style).map { source in
-            MenuBarArt.Layer(
-                levels: levels(source),
-                color: source == label.source || menuBarTint == .monochrome ? nil : source.hue(in: self))
+        let parts = label.parts.map { part in
+            // The part's source takes the tint; the other layers keep their hues (SPEC §11.4).
+            let layers = menuBarHeatmapSources(part, style: style).map { source in
+                MenuBarArt.Layer(
+                    levels: levels(source),
+                    color: source == part.source || menuBarTint == .monochrome ? nil : source.hue(in: self))
+            }
+            // Side by side the logos name the providers, so the text style drops the names.
+            return MenuBarArt.image(
+                part, style: style, color: menuBarTintColor(for: part), heatmap: layers,
+                keepsLogoColor: providerColors == .brand && menuBarTint != .monochrome,
+                showsTitle: label.others.isEmpty)
         }
-        return MenuBarArt.image(label, style: style, color: menuBarTintColor(for: label), heatmap: layers)
+        return MenuBarArt.joined(parts)
     }
 
     /// FR-51: the layers a heatmap style draws, in block order: the label's source for `heatmap`; the shared heatmap's
@@ -68,11 +75,18 @@ extension AppState {
     }
 }
 
+extension MenuBarLabel {
+    /// FR-51: side by side, the shared heatmap would repeat its layers in every part, so each part draws its own.
+    func partStyle(_ style: MenuBarStyle) -> MenuBarStyle {
+        style == .sharedHeatmap && !others.isEmpty ? .heatmap : style
+    }
+}
+
 extension BlockID {
     /// A source's heatmap hue (SPEC §11.4); `nil` for the heatmap block.
     fileprivate func hue(in appState: AppState) -> NSColor? {
         switch self {
-        case .provider(let id): NSColor(appState.group(id).descriptor.heatmapHue.color)
+        case .provider(let id): appState.group(id).descriptor.nsColor(appState.providerColors)
         case .github: .systemGreen
         case .heatmap: nil
         }

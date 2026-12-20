@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-029]
 tags: [app, ui, onboarding]
 tracks: [App/Popover/SectionStateView.swift, App/Notifications]

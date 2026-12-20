@@ -204,7 +204,7 @@ extension AppState {
                 source, name: group.descriptor.displayName,
                 values: Dictionary(uniqueKeysWithValues: shown.map { ($0, tokens[$0, default: 0]) }))
             return ShownLayer(
-                layer: layer, color: group.descriptor.heatmapHue.color, dimmed: group.activity?.isFailed ?? false)
+                layer: layer, color: group.descriptor.color(providerColors), dimmed: group.activity?.isFailed ?? false)
         case .heatmap:
             return nil
         }

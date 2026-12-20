@@ -65,7 +65,7 @@
 <h3 align="center">At home in the menu bar</h3>
 
 <p align="center">
-  Seven styles, in color or monochrome. Show the session, the week or whichever limit is highest.
+  Seven styles, in brand colors, system colors or monochrome. Show the session, the week, whichever limit is highest, or every provider side by side.
 </p>
 
 <p align="center">

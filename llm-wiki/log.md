@@ -492,3 +492,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 - [[modules/core]]: `ToolLocator` and `ToolExecutable` replace `ClaudeLocator`, `ProcessRequest` can carry input, and one record takes polls and pushes, the newest winning.
 - Review fixes: SPEC §14 names the home variable lookups, offline repeats no longer flip the state, input is written and closed on one queue, a relative `CODEX_HOME` no longer reaches `codex`, diagnostics record every failed check.
 - [[research/r-9-codex-check-cost]] answered: the Release build checks Codex from a Finder-like launch; no quota change over ten checks a minute apart; a check a minute adds about 0.1 % app CPU.
+
+## [2026-12-20] feat | Both providers in the menu bar, brand and system palettes
+- [[decisions/0044-provider-palettes]]: `eachProvider` mode, the logo on every provider label once two are on, and the `providerColors` palette (`brand` or `system`) for the menu bar tint, popover bars, 7 day chart and heatmap (T-7.7).
+- [[modules/core]]: `MenuBarLabel.others` and `parts`, `ProviderPalette`. [[modules/app]]: brand color sets in `Logos.xcassets`, `ProviderDescriptor.color(_:)` and `icon(_:)`, `MenuBarArt.joined`.

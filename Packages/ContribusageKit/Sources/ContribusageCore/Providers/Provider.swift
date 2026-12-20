@@ -79,6 +79,10 @@ public struct ProviderDescriptor: Sendable {
 /// (SPEC §11.4, ADR-032).
 public enum HeatmapHue: String, Sendable, Codable { case orange, blue, purple, teal, pink, indigo }
 
+/// FR-51: the providers' colors and logos; saved under `providerColors`. `brand`: each tool's own color where the app
+/// has one, the logos as their vendors draw them; `system`: the `HeatmapHue`s, the logos in the text color.
+public enum ProviderPalette: String, Sendable, CaseIterable { case brand, system }
+
 /// FR-3.
 public enum ProviderAvailability: Sendable, Equatable {
     case available(version: String)

@@ -54,6 +54,9 @@ private struct GeneralTab: View {
                 if appState.menuBarTint == .custom {
                     ColorPicker("Custom color", selection: menuBarColor, supportsOpacity: false)
                 }
+                Picker("Palette", selection: Bindable(appState).providerColors) {
+                    ForEach(ProviderPalette.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             Section {
                 Toggle("Launch at login", isOn: launchAtLogin)
@@ -137,6 +140,7 @@ extension MenuBarMode {
         case .primary: "Current session"
         case .weekly: "Weekly limit"
         case .highest: "Highest limit"
+        case .eachProvider: "Every provider's session"
         case .githubToday: "GitHub contributions today"
         case .primaryAndGitHub: "Current session and GitHub"
         case .iconOnly: "Icon only"
@@ -188,6 +192,15 @@ extension MenuBarStyle {
         case .heatmap: "Heatmap"
         case .sharedHeatmap: "Shared heatmap"
         case .text: "Text"
+        }
+    }
+}
+
+extension ProviderPalette {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .brand: "Brand"
+        case .system: "System"
         }
     }
 }

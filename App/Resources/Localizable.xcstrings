@@ -252,6 +252,16 @@
         }
       }
     },
+    "Brand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marke"
+          }
+        }
+      }
+    },
     "By usage" : {
       "localizations" : {
         "de" : {
@@ -608,6 +618,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziehen, um die Reihenfolge zu ändern."
+          }
+        }
+      }
+    },
+    "Every provider's session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung jedes Anbieters"
           }
         }
       }
@@ -1065,6 +1085,16 @@
         }
       }
     },
+    "Palette" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palette"
+          }
+        }
+      }
+    },
     "Period" : {
       "localizations" : {
         "de" : {
@@ -1341,6 +1371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stil"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         }
       }

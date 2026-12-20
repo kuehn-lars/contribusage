@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-042]
 tags: [ui, trademarks]
 ---
@@ -33,5 +33,5 @@ The maintainer decided, knowing these terms, to show the logos in the popover, S
 
 - If a vendor objects, remove its image set and redraw the README screenshots.
 - `App/Resources/Logos.xcassets` holds one SVG per provider, named by provider ID. `ProviderDescriptor.icon` falls back to the SF Symbol, so deleting an image set restores the neutral symbol without a code change.
-- The Claude spark keeps its color, the Codex mark is a template image that follows the text color. The menu bar badge is monochrome.
+- The Claude spark keeps its color, the Codex mark is a template image that follows the text color. The `system` palette draws every logo in the text color, in the menu bar too ([[decisions/0044-provider-palettes]]).
 - CoreSVG cannot read SVG arc flags written without separators, so paths are written out in full.
