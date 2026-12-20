@@ -1,12 +1,11 @@
-import ContribusageCore
 import Foundation
 
-/// Finds the `claude` executable (FR-6). Stateless: the provider caches the result and knows when
-/// the cached path stops working (T-2.5).
-public struct ClaudeLocator: Sendable {
+/// Finds a provider's command line tool by name (FR-6). Stateless: `ToolExecutable` caches the result and knows when
+/// the cached path stops working.
+public struct ToolLocator: Sendable {
     public struct Found: Sendable {
         public let executable: URL
-        /// `claude --version` output, trimmed.
+        /// `--version` output, trimmed.
         public let version: String
         /// The app's environment with PATH from the login shell (SPEC §8.1.1); nil inherits it unchanged.
         /// An npm install is a `#!/usr/bin/env node` script, which fails without it when the app starts from Finder.
@@ -25,7 +24,7 @@ public struct ClaudeLocator: Sendable {
         case unknown
 
         /// FR-36's wording.
-        var diagnostics: String {
+        public var diagnostics: String {
             switch self {
             case .machOArm64: "Mach-O arm64"
             case .machOIntel: "Mach-O x86_64, needs Rosetta"
@@ -65,12 +64,14 @@ public struct ClaudeLocator: Sendable {
         }
     }
 
+    private let name: String
     private let runner: any ProcessRunning
     private let home: URL
     private let shell: URL
 
-    /// `shell` is the user's login shell, usually `/bin/zsh`.
-    public init(runner: any ProcessRunning, home: URL, shell: URL) {
+    /// `name` is the bare command name. `shell` is the user's login shell, usually `/bin/zsh`.
+    public init(name: String, runner: any ProcessRunning, home: URL, shell: URL) {
+        self.name = name
         self.runner = runner
         self.home = home
         self.shell = shell
@@ -82,11 +83,11 @@ public struct ClaudeLocator: Sendable {
         let shell = await loginShell()
         let environment = shell.path.map { ProcessInfo.processInfo.environment.merging(["PATH": $0]) { $1 } }
         let candidates =
-            [override, shell.claude].compactMap(\.self) + [
-                home.appending(path: ".local/bin/claude"),
-                URL(filePath: "/opt/homebrew/bin/claude"),
-                home.appending(path: ".npm-global/bin/claude"),
-                URL(filePath: "/usr/local/bin/claude"),
+            [override, shell.tool].compactMap(\.self) + [
+                home.appending(path: ".local/bin/\(name)"),
+                URL(filePath: "/opt/homebrew/bin/\(name)"),
+                home.appending(path: ".npm-global/bin/\(name)"),
+                URL(filePath: "/usr/local/bin/\(name)"),
             ]
         for candidate in candidates {
             guard let result = try? await run(candidate, ["--version"], environment), result.exitCode == 0 else {
@@ -100,16 +101,16 @@ public struct ClaudeLocator: Sendable {
     }
 
     /// One login shell run for both answers. PATH comes last so that output from profile scripts
-    /// only precedes it; the line before counts as `claude` only when it is an absolute path (an
-    /// alias prints `alias claude=…`, a miss prints nothing).
-    private func loginShell() async -> (claude: URL?, path: String?) {
+    /// only precedes it; the line before counts as the tool only when it is an absolute path (an
+    /// alias prints `alias codex=…`, a miss prints nothing).
+    private func loginShell() async -> (tool: URL?, path: String?) {
         guard
-            let result = try? await run(shell, ["-lc", #"command -v claude; printf '%s\n' "$PATH""#], nil),
+            let result = try? await run(shell, ["-lc", #"command -v \#(name); printf '%s\n' "$PATH""#], nil),
             result.exitCode == 0
         else { return (nil, nil) }
         let lines = result.stdout.split(whereSeparator: \.isNewline).map(String.init)
-        let claude = lines.dropLast().last.flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }
-        return (claude, lines.last)
+        let tool = lines.dropLast().last.flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }
+        return (tool, lines.last)
     }
 
     private func run(_ executable: URL, _ arguments: [String], _ environment: [String: String]?) async throws

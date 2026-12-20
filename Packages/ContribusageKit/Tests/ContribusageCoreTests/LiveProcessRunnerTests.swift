@@ -4,11 +4,11 @@ import Testing
 
 private func request(
     _ executable: String, _ arguments: [String] = [], in folder: URL = URL(filePath: "/tmp"),
-    timeout: Duration = .seconds(10)
+    timeout: Duration = .seconds(10), input: ProcessRequest.Input? = nil
 ) -> ProcessRequest {
     ProcessRequest(
         executable: URL(filePath: executable), arguments: arguments, workingDirectory: folder, environment: nil,
-        timeout: timeout)
+        timeout: timeout, input: input)
 }
 
 /// SPEC §16.1 process tests: `LiveProcessRunner` against real system tools (FR-7, NFR-18).
@@ -41,6 +41,43 @@ private func request(
     @Test func stdinIsDevNull() async throws {
         // `cat` waits forever on an inherited or open stdin.
         #expect(try await LiveProcessRunner().run(request("/bin/cat", timeout: .seconds(5))).stdout == "")
+    }
+
+    /// Like `codex app-server` (SPEC §8.5.7): it answers late, and its input must not end before that.
+    @Test func keepsInputOpenUntilTheReply() async throws {
+        let tool = """
+            read line; echo "got $line"
+            { cat >/dev/null; echo closed; } <&0 &
+            sleep 0.3; echo 'reply 7 here'; wait
+            """
+        let start = ContinuousClock.now
+        let result = try await LiveProcessRunner().run(
+            request("/bin/bash", ["-c", tool], input: .init(text: "hello\n", until: "reply 7")))
+        #expect(result.stdout == "got hello\nreply 7 here\nclosed\n")
+        #expect(ContinuousClock.now - start < .seconds(5))
+    }
+
+    /// A tool that never reads or exits first must neither hang the runner nor raise SIGPIPE in the app.
+    @Test func inputSurvivesAToolThatIgnoresIt() async throws {
+        let text = String(repeating: "a", count: 500_000)
+        let result = try await LiveProcessRunner().run(
+            request("/usr/bin/false", input: .init(text: text, until: "never")))
+        #expect(result.exitCode == 1)
+        await #expect(throws: SourceError.timedOut) {
+            try await LiveProcessRunner().run(
+                request("/bin/sleep", ["10"], timeout: .milliseconds(200), input: .init(text: text, until: "never")))
+        }
+    }
+
+    @Test func cancellationTerminatesAProcessWaitingForInput() async {
+        let start = ContinuousClock.now
+        let task = Task {
+            try await LiveProcessRunner().run(request("/bin/cat", input: .init(text: "a\n", until: "never")))
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        task.cancel()
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(ContinuousClock.now - start < .seconds(2))
     }
 
     @Test func timeoutThrowsTimedOut() async {

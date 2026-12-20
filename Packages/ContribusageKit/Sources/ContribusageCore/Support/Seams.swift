@@ -14,16 +14,30 @@ public struct ProcessRequest: Sendable, Equatable {
     /// `nil` inherits the app's environment.
     public let environment: [String: String]?
     public let timeout: Duration
+    /// `nil` connects standard input to `/dev/null`.
+    public let input: Input?
+
+    /// Text for standard input, which stays open until the tool prints a line containing `until`.
+    public struct Input: Sendable, Equatable {
+        public let text: String
+        public let until: String
+
+        public init(text: String, until: String) {
+            self.text = text
+            self.until = until
+        }
+    }
 
     public init(
         executable: URL, arguments: [String], workingDirectory: URL, environment: [String: String]?,
-        timeout: Duration
+        timeout: Duration, input: Input? = nil
     ) {
         self.executable = executable
         self.arguments = arguments
         self.workingDirectory = workingDirectory
         self.environment = environment
         self.timeout = timeout
+        self.input = input
     }
 }
 

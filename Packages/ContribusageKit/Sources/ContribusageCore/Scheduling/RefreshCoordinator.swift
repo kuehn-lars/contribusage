@@ -21,6 +21,8 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         let onUpdate: @Sendable (SourceState<Value>) async -> Void
         let triggers: @Sendable (Value) -> [Date]
         let interval: @Sendable () -> Duration?
+        /// A missing tool keeps the last value visible (`ProviderDescriptor.limitsWithoutTool`).
+        var keepsValueWithoutTool = false
 
         public init(
             policy: SchedulePolicy, origin: Origin, fetch: @escaping @Sendable () async throws -> Value,
@@ -167,9 +169,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     }
 
     private func rescanPushes() async {
-        for provider in await registry.enabledProviders() where provider.descriptor.limitsPolicy == nil {
-            await provider.limits?.rescan()
-        }
+        for provider in await registry.enabledProviders() { await provider.limits?.rescan() }
     }
 
     /// Manual refresh (SPEC §12 rule 4): a source within its `manualFloor` runs once the floor has passed.
@@ -296,10 +296,9 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     }
 
     private func refresh<Value>(_ job: Job<Value>, _ record: Record<Value>) async {
-        let previous = record.snapshot
         record.lastAttempt = time.now
         record.manual = false
-        await publish(job, record, .loading(previous: previous))
+        await publish(job, record, .loading(previous: record.snapshot))
         let state: SourceState<Value>
         do {
             let snapshot = Snapshot(value: try await job.fetch(), fetchedAt: time.now, origin: job.origin)
@@ -309,7 +308,9 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         } catch is CancellationError {
             return
         } catch {
-            state = Self.state(after: error, previous: previous)
+            // A push may have replaced the snapshot meanwhile.
+            state = Self.state(
+                after: error, previous: record.snapshot, keepsValueWithoutTool: job.keepsValueWithoutTool)
         }
         switch state {
         case .loaded, .notConfigured(.unsupportedPlan): record.failures = 0
@@ -319,10 +320,12 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     }
 
     /// SPEC §13.
-    private static func state<Value>(after error: any Error, previous: Snapshot<Value>?) -> SourceState<Value> {
+    private static func state<Value>(
+        after error: any Error, previous: Snapshot<Value>?, keepsValueWithoutTool: Bool
+    ) -> SourceState<Value> {
         switch error as? SourceError ?? .providerSpecific(code: "unexpected", message: "\(error)") {
         case .unsupportedPlan(let note): .notConfigured(.unsupportedPlan(note: note))
-        case .toolNotFound: .notConfigured(.toolNotInstalled)
+        case .toolNotFound where !(keepsValueWithoutTool && previous != nil): .notConfigured(.toolNotInstalled)
         case .tokenMissing: .notConfigured(.githubTokenMissing)
         case let error: .failed(error, previous: previous)
         }
@@ -338,7 +341,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         guard let source = provider.limits, let policy = provider.descriptor.limitsPolicy else { return nil }
         let id = provider.descriptor.id
         let descriptor = provider.descriptor
-        return Job(
+        var job = Job<LimitsReport>(
             policy: policy, origin: .poll,
             fetch: {
                 let report = try await source.fetch()
@@ -347,6 +350,8 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             },
             onUpdate: { [onUpdate] in await onUpdate(id, $0) }, triggers: { $0.windows.compactMap(\.resetsAt) },
             interval: { [limitsInterval] in limitsInterval(id) })
+        job.keepsValueWithoutTool = descriptor.limitsWithoutTool
+        return job
     }
 
     /// US-11: a disabled provider's pushes stop (US-12); an enabled one's start.
@@ -374,8 +379,9 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
     private func received(_ report: LimitsReport, from provider: any UsageProvider, watchedSince: Date) async {
         let descriptor = provider.descriptor
         let record = record(descriptor.id)
-        if descriptor.limitsPolicy == nil && report.windows.isEmpty {
-            guard record.snapshot == nil else { return }
+        if report.windows.isEmpty {
+            // A polled source's state is its polls' to report.
+            guard descriptor.limitsPolicy == nil, record.snapshot == nil else { return }
             let availability = await registry.availability(of: provider)
             guard !Task.isCancelled else { return }
             let state = SourceState<LimitsReport>.notConfigured(
@@ -389,7 +395,9 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             alerts = observed > watchedSince
             if let previous = record.snapshot {
                 let sameQuota = report.windows == previous.value.windows
-                guard observed > previous.fetchedAt, !sameQuota || report.plan != previous.value.plan else { return }
+                let failed = if case .failed? = record.state { true } else { false }
+                guard observed > previous.fetchedAt, !sameQuota || report.plan != previous.value.plan || failed
+                else { return }
                 alerts = alerts && !sameQuota  // FR-50: a new plan alone raises no notification.
             }
         }

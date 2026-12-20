@@ -582,12 +582,12 @@
         }
       }
     },
-    "Doesn't run, and no other claude was found" : {
+    "Doesn't run, and no other %@ was found" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Startet nicht, und kein anderes claude wurde gefunden"
+            "value" : "Startet nicht, und kein anderes %@ wurde gefunden"
           }
         }
       }
@@ -1644,9 +1644,6 @@
           }
         }
       }
-    },
-    "claude" : {
-      "shouldTranslate" : false
     },
     "github_pat_…" : {
       "shouldTranslate" : false

@@ -8,12 +8,11 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
     public nonisolated var limits: (any LimitsSource)? { self }
     public nonisolated let activity: (any ActivitySource)?
 
-    private let locator: ClaudeLocator
-    private let runner: any ProcessRunning
+    public nonisolated var tool: ToolExecutable? { claude }
+
+    private let claude: ToolExecutable
     private let probeFolder: URL
     private let time: any TimeSource
-    private let override: @Sendable () -> URL?
-    private var located: (claude: ClaudeLocator.Found, override: URL?)?
     private var running: Task<LimitsReport, any Error>?
     /// What the last probe printed, for diagnostics; `nil` until a probe finishes.
     private var lastProbe: ProcessResult?
@@ -25,11 +24,9 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
         home: URL, shell: URL, time: any TimeSource, calendar: Calendar = .autoupdatingCurrent,
         override: @escaping @Sendable () -> URL? = { nil }
     ) {
-        locator = ClaudeLocator(runner: runner, home: home, shell: shell)
-        self.runner = runner
+        claude = ToolExecutable(name: "claude", runner: runner, home: home, shell: shell, override: override)
         probeFolder = paths.providerFolder(.claudeCode).appending(path: "probe", directoryHint: .isDirectory)
         self.time = time
-        self.override = override
         activity = TranscriptActivity(
             fileEvents: fileEvents, fileReader: fileReader, runner: runner, home: home, shell: shell,
             probeFolder: probeFolder, paths: paths, time: time, calendar: calendar)
@@ -38,7 +35,7 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
     /// FR-3: only the first call runs processes. Never `notSignedIn`: a logged out CLI prints the same as API key
     /// billing (R-2). Never `unsupportedPlan`: only a probe can tell, and `fetch()` reports it (ADR-017).
     public func detectAvailability() async -> ProviderAvailability {
-        guard let claude = await located() else { return .notInstalled }
+        guard let claude = await claude.located() else { return .notInstalled }
         return .available(version: claude.version)
     }
 
@@ -62,26 +59,9 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
     /// Empty until the status line bridge (FR-39).
     public nonisolated func pushedUpdates() -> AsyncStream<LimitsReport> { AsyncStream { $0.finish() } }
 
-    /// The cached `claude` the probe runs, located again when the override setting changed; `nil` when none is found.
-    public func located() async -> ClaudeLocator.Found? {
-        let override = override()
-        if let located, located.override == override { return located.claude }
-        guard let claude = await locator.locate(override: override) else { return nil }
-        located = (claude, override)
-        return claude
-    }
-
     /// FR-36: the `claude` the probe runs, located as the Providers tab does if no probe ran yet, and the last probe.
     public func diagnostics() async -> [String] {
-        var lines =
-            if let claude = await located() {
-                [
-                    "claude: \(claude.executable.path(percentEncoded: false))", "Version: \(claude.version)",
-                    "Type: \(claude.kind.diagnostics)",
-                ]
-            } else {
-                ["claude: not found"]
-            }
+        var lines = await claude.diagnostics()
         if let lastProbe {
             lines += ["Last probe exit code: \(lastProbe.exitCode)", "Last /usage output:\n\(lastProbe.stdout)"]
         } else {
@@ -96,7 +76,8 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
         } catch {
             throw SourceError.io(error.localizedDescription)
         }
-        let result = try await run(["-p", "/usage", "--no-session-persistence"], timeout: .seconds(30))
+        let result = try await claude.run(
+            ["-p", "/usage", "--no-session-persistence"], in: probeFolder, timeout: .seconds(30))
         lastProbe = result
         var report = try report(from: result)
         report.plan = try await plan()
@@ -108,7 +89,7 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
     private func plan() async throws -> String? {
         struct Status: Decodable { let subscriptionType: String? }
         do {
-            let result = try await run(["auth", "status"], timeout: .seconds(10))
+            let result = try await claude.run(["auth", "status"], in: probeFolder, timeout: .seconds(10))
             let name = try JSONDecoder().decode(Status.self, from: Data(result.stdout.utf8)).subscriptionType
             return name.flatMap { $0.wholeMatch(of: /[a-z]{1,20}/) == nil ? nil : $0.capitalized }
         } catch is CancellationError {
@@ -116,22 +97,6 @@ public actor ClaudeCodeProvider: UsageProvider, LimitsSource {
         } catch {
             return nil
         }
-    }
-
-    /// A launch failure means the path stopped working, for example after an update moved it: locate once more (FR-6).
-    private func run(_ arguments: [String], timeout: Duration) async throws -> ProcessResult {
-        for _ in 1...2 {
-            guard let claude = await located() else { throw SourceError.toolNotFound }
-            let request = ProcessRequest(
-                executable: claude.executable, arguments: arguments, workingDirectory: probeFolder,
-                environment: claude.environment, timeout: timeout)
-            do {
-                return try await runner.run(request)
-            } catch let error where !(error is SourceError || error is CancellationError) {
-                located = nil
-            }
-        }
-        throw SourceError.toolNotFound
     }
 
     private func report(from result: ProcessResult) throws -> LimitsReport {

@@ -1,4 +1,3 @@
-import ContribusageClaudeCode
 import ContribusageCore
 import ContribusageTestSupport
 import Foundation
@@ -20,8 +19,11 @@ private func runner(valid: Set<String>, shellClaude: String? = nil) -> FakeProce
     }
 }
 
-private func locate(_ runner: FakeProcessRunner, override: URL? = nil) async -> ClaudeLocator.Found? {
-    await ClaudeLocator(runner: runner, home: home, shell: URL(filePath: "/bin/zsh")).locate(override: override)
+private func locate(_ runner: FakeProcessRunner, name: String = "claude", override: URL? = nil) async
+    -> ToolLocator.Found?
+{
+    await ToolLocator(name: name, runner: runner, home: home, shell: URL(filePath: "/bin/zsh")).locate(
+        override: override)
 }
 
 @Test func overrideWinsWhenValid() async throws {
@@ -56,17 +58,18 @@ private func locate(_ runner: FakeProcessRunner, override: URL? = nil) async -> 
     #expect(found.environment?["PATH"] == shellPATH)
 }
 
-@Test func fallsBackToKnownLocationsInOrder() async throws {
-    let fake = runner(valid: ["/usr/local/bin/claude"])
-    let found = try #require(await locate(fake))
-    #expect(found.executable.path == "/usr/local/bin/claude")
+@Test(arguments: ["claude", "codex"]) func fallsBackToKnownLocationsInOrder(name: String) async throws {
+    let fake = runner(valid: ["/usr/local/bin/\(name)"])
+    let found = try #require(await locate(fake, name: name))
+    #expect(found.executable.path == "/usr/local/bin/\(name)")
+    #expect(fake.requests[0].arguments.last?.hasPrefix("command -v \(name);") == true)
     #expect(
         fake.requests.map(\.executable.path) == [
             "/bin/zsh",
-            "/Users/octocat/.local/bin/claude",
-            "/opt/homebrew/bin/claude",
-            "/Users/octocat/.npm-global/bin/claude",
-            "/usr/local/bin/claude",
+            "/Users/octocat/.local/bin/\(name)",
+            "/opt/homebrew/bin/\(name)",
+            "/Users/octocat/.npm-global/bin/\(name)",
+            "/usr/local/bin/\(name)",
         ])
 }
 
@@ -103,10 +106,10 @@ private func locate(_ runner: FakeProcessRunner, override: URL? = nil) async -> 
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: folder) }
-    func kind(_ bytes: [UInt8]) throws -> ClaudeLocator.ExecutableKind {
+    func kind(_ bytes: [UInt8]) throws -> ToolLocator.ExecutableKind {
         let url = folder.appending(path: UUID().uuidString)
         try Data(bytes).write(to: url)
-        return ClaudeLocator.ExecutableKind(at: url)
+        return ToolLocator.ExecutableKind(at: url)
     }
     // Thin Mach-O 64: magic 0xfeedfacf little endian, then the CPU type.
     #expect(try kind([0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0x00, 0x00, 0x01]) == .machOArm64)
@@ -120,6 +123,6 @@ private func locate(_ runner: FakeProcessRunner, override: URL? = nil) async -> 
     #expect(try kind([0xca, 0xfe, 0xba, 0xbe, 0xff, 0xff, 0xff, 0xff]) == .unknown)
     #expect(try kind(Array("#!/usr/bin/env node\n".utf8)) == .script)
     #expect(try kind([0, 1, 2, 3]) == .unknown)
-    #expect(ClaudeLocator.ExecutableKind(at: folder.appending(path: "missing")) == .unknown)
-    #expect(ClaudeLocator.ExecutableKind(at: folder) == .unknown)
+    #expect(ToolLocator.ExecutableKind(at: folder.appending(path: "missing")) == .unknown)
+    #expect(ToolLocator.ExecutableKind(at: folder) == .unknown)
 }
