@@ -20,7 +20,7 @@ tags: [docs, design]
 | `download.svg` | The button, readable on both backgrounds |
 | `popover*.png` | Limits of both agents and the combined heatmap, with activity, insights and GitHub's block hidden in the layout |
 | `activity*.png`, `heatmap*.png` | One view each |
-| `menu-bar*.png` | Both providers side by side with their logos in six styles (brand palette), then the prompt style in system colors, black and white, and with symbols |
+| `menu-bar*.png` | Side by side with logos (prompt, rings, logo), the shared icon (prompt, rings) and one provider, then system colors, black and white, and without logos |
 | `social-preview.svg`, `.png` | Uploaded by hand in the GitHub repository settings |
 
 ## Redraw
@@ -30,7 +30,7 @@ A scratch app, not committed, compiles `App/` without `ContribusageApp.swift` ne
 - Override the window's `backingScaleFactor`. Otherwise text is rasterized for the connected display, and `scaleEffect` blurs it.
 - `cacheDisplay` flips shadow offsets.
 - Clear the first responder, or the heatmap shows its keyboard selection.
-- `menu-bar*.png` skip the scratch app: a command line harness compiles `App/MenuBar/MenuBarArt.swift` (without its `NSColor(hex:)` extension) against the built `ContribusageCore.o`, registers the logo SVGs under their asset names with `NSImage.setName`, and draws each label at 3× under `aqua` and `darkAqua`.
+- The scratch harness runs as the executable of a copy of the Debug app bundle with its own bundle identifier: assets, color sets and strings are the app's, and the user's settings stay untouched. It sets the menu bar settings on the mock `AppState` and draws `menuBarImage(at:)` for each look.
 
 ## Check
 Render `README.md` through GitHub's Markdown API in light and dark, at 1012 and 390 px, then look at the pushed page.

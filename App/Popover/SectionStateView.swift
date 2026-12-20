@@ -127,7 +127,9 @@ extension ProviderDescriptor {
             return Image(systemName: symbolName)
         }
         // `renderingMode(nil)` would draw the asset's original colors and lose a template asset's text color.
-        return logos == .monochrome ? Image(id.rawValue).renderingMode(.template) : Image(id.rawValue)
+        if logos == .monochrome { return Image(id.rawValue).renderingMode(.template) }
+        // A template logo may have a colored version, `<id>-colored` (FR-51 logos `color`).
+        return NSImage(named: id.rawValue + "-colored") == nil ? Image(id.rawValue) : Image(id.rawValue + "-colored")
     }
 
     /// FR-51, SPEC §11.4: the `<id>-brand` color set from `Logos.xcassets` with the `brand` colors, else the heatmap hue;

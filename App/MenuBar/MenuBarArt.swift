@@ -32,7 +32,12 @@ enum MenuBarArt {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
         }
         let logo: NSImage? =
-            if case .provider(let id)? = label.source, logos != .symbols { NSImage(named: id.rawValue) } else { nil }
+            if case .provider(let id)? = label.source, logos != .symbols {
+                // A template logo may have a colored version, `<id>-colored`.
+                (logos == .color ? NSImage(named: id.rawValue + "-colored") : nil) ?? NSImage(named: id.rawValue)
+            } else {
+                nil
+            }
         let badge = label.badge.flatMap { symbol in
             logos == .hidden ? nil : symbol
         }.flatMap { symbol in
@@ -280,9 +285,9 @@ extension NSImage {
     /// its own color through a translucent `labelColor`.
     fileprivate func tinted(_ color: NSColor) -> NSImage {
         NSImage(size: size, flipped: false) { rect in
+            self.draw(in: rect)
             color.set()
-            rect.fill()
-            self.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1)
+            rect.fill(using: .sourceIn)
             return true
         }
     }
