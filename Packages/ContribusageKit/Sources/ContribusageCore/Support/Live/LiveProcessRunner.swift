@@ -35,12 +35,14 @@ public struct LiveProcessRunner: ProcessRunning {
         // Readers start only after a successful launch: before it, the write ends are still open here.
         // ponytail: a grandchild that keeps the pipes open delays the result until it exits; kill the
         // process group if a tool ever does that.
-        async let output = readToEnd(
-            stdout.fileHandleForReading, until: request.input?.until, thenClose: stdin?.fileHandleForWriting)
+        // One queue writes the input and later closes it, so a close never races the write.
+        let inputQueue = DispatchQueue(label: "contribusage.process-input", qos: .utility)
+        let inputEnd = stdin?.fileHandleForWriting
+        let closeInput: @Sendable () -> Void = { inputQueue.async { try? inputEnd?.close() } }
+        async let output = readToEnd(stdout.fileHandleForReading, until: request.input?.until, thenClose: closeInput)
         async let errors = readToEnd(stderr.fileHandleForReading)
-        if let stdin, let input = request.input {
-            let handle = stdin.fileHandleForWriting
-            DispatchQueue.global(qos: .utility).async { try? handle.write(contentsOf: Data(input.text.utf8)) }
+        if let handle = inputEnd, let input = request.input {
+            inputQueue.async { try? handle.write(contentsOf: Data(input.text.utf8)) }
         }
         let deadline = Task {
             guard (try? await Task.sleep(for: request.timeout)) != nil else { return false }
@@ -72,10 +74,10 @@ public struct LiveProcessRunner: ProcessRunning {
         }
     }
 
-    /// Closes `input` at the first complete line containing `marker`, or at the end of the output.
-    private static func readToEnd(_ handle: FileHandle, until marker: String? = nil, thenClose input: FileHandle? = nil)
-        async -> Data
-    {
+    /// Calls `closeInput` at the first complete line containing `marker`, or at the end of the output.
+    private static func readToEnd(
+        _ handle: FileHandle, until marker: String? = nil, thenClose closeInput: (@Sendable () -> Void)? = nil
+    ) async -> Data {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 var output = Data()
@@ -88,7 +90,7 @@ public struct LiveProcessRunner: ProcessRunning {
                             line = output.index(after: end)
                         }
                     }
-                    try? input?.close()
+                    closeInput?()
                 }
                 output.append(handle.readDataToEndOfFile())
                 continuation.resume(returning: output)

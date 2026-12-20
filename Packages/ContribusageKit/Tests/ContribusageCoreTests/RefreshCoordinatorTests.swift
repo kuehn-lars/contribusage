@@ -881,3 +881,22 @@ func pushesOutliveAFailingPoll(error: SourceError) async {
     await coordinator.update(ScheduleConditions(lastWake: start))
     #expect(source.rescans.withLock { $0 } == 2)
 }
+
+/// Offline, the same quota pushed again is no news and does not flip the state.
+@Test func offlineRepeatsDoNotFlipTheState() async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let source = PolledAndPushed { report(a, percent: 40) }
+    let coordinator = coordinator([source], time: time, log: log)
+    await coordinator.update(ScheduleConditions(isOnline: false))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start - 10))
+    await coordinator.start()
+    await log.waitFor("offline") { $0.error == .offline }
+    time.advance(by: .seconds(60))
+    let before = log.updates.count
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 30))
+    source.updates.continuation.yield(report(a, percent: 44, observedAt: start + 40))
+    await log.waitFor("new quota") { $0.percent == 44 }
+    #expect(log.updates.count == before + 1)
+    await coordinator.stop()
+}

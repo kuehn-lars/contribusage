@@ -52,8 +52,8 @@ actor CodexLimits: LimitsSource {
             let report = try AppServer.report(from: result)
             lastCheck = "ok"
             return report
-        } catch let error as SourceError {
-            lastCheck = "failed, \(error)"
+        } catch {
+            lastCheck = "failed, \(error is CancellationError ? "cancelled" : "\(error)")"
             throw error
         }
     }

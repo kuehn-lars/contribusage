@@ -22,13 +22,13 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         let triggers: @Sendable (Value) -> [Date]
         let interval: @Sendable () -> Duration?
         /// A missing tool keeps the last value visible (`ProviderDescriptor.limitsWithoutTool`).
-        var keepsValueWithoutTool = false
+        let keepsValueWithoutTool: Bool
 
         public init(
             policy: SchedulePolicy, origin: Origin, fetch: @escaping @Sendable () async throws -> Value,
             onUpdate: @escaping @Sendable (SourceState<Value>) async -> Void,
             triggers: @escaping @Sendable (Value) -> [Date] = { _ in [] },
-            interval: @escaping @Sendable () -> Duration? = { nil }
+            interval: @escaping @Sendable () -> Duration? = { nil }, keepsValueWithoutTool: Bool = false
         ) {
             self.policy = policy
             self.origin = origin
@@ -36,6 +36,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             self.onUpdate = onUpdate
             self.triggers = triggers
             self.interval = interval
+            self.keepsValueWithoutTool = keepsValueWithoutTool
         }
     }
 
@@ -341,7 +342,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         guard let source = provider.limits, let policy = provider.descriptor.limitsPolicy else { return nil }
         let id = provider.descriptor.id
         let descriptor = provider.descriptor
-        var job = Job<LimitsReport>(
+        return Job<LimitsReport>(
             policy: policy, origin: .poll,
             fetch: {
                 let report = try await source.fetch()
@@ -349,9 +350,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
                 return report
             },
             onUpdate: { [onUpdate] in await onUpdate(id, $0) }, triggers: { $0.windows.compactMap(\.resetsAt) },
-            interval: { [limitsInterval] in limitsInterval(id) })
-        job.keepsValueWithoutTool = descriptor.limitsWithoutTool
-        return job
+            interval: { [limitsInterval] in limitsInterval(id) }, keepsValueWithoutTool: descriptor.limitsWithoutTool)
     }
 
     /// US-11: a disabled provider's pushes stop (US-12); an enabled one's start.
@@ -380,7 +379,7 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
         let descriptor = provider.descriptor
         let record = record(descriptor.id)
         if report.windows.isEmpty {
-            // A polled source's state is its polls' to report.
+            // A polled source's state is its polls' to report; the first one shows as loading.
             guard descriptor.limitsPolicy == nil, record.snapshot == nil else { return }
             let availability = await registry.availability(of: provider)
             guard !Task.isCancelled else { return }
@@ -395,7 +394,8 @@ public actor RefreshCoordinator<GitHubValue: Sendable & Codable> {
             alerts = observed > watchedSince
             if let previous = record.snapshot {
                 let sameQuota = report.windows == previous.value.windows
-                let failed = if case .failed? = record.state { true } else { false }
+                // A failing poll lets a newer reading of the same quota clear its error; offline, that is no news.
+                let failed = if case .failed(let error, _)? = record.state { error != .offline } else { false }
                 guard observed > previous.fetchedAt, !sameQuota || report.plan != previous.value.plan || failed
                 else { return }
                 alerts = alerts && !sameQuota  // FR-50: a new plan alone raises no notification.

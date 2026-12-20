@@ -33,7 +33,7 @@ On an M3 a release build scans 520 MB of generated rollouts in 1.2 s, updates in
 ## Things that bite
 A fork's file holds two `session_meta` records, its own and then its parent's; only the first counts. In 0.179.0 subagents are forks, so their tokens are missing from activity (SPEC §8.5.6).
 
-The reply holds the account ID: never put it, or an error's text, into a `SourceError`, a log or diagnostics. `unparseable` is offered as raw output, so it carries a fixed text. Codex refuses a `CODEX_HOME` that does not exist, so the default home is not passed on. The app server exits with 0 even when signed out; only the message tells signed out from API key billing.
+The reply holds the account ID: never put it, or an error's text, into a `SourceError`, a log or diagnostics. `unparseable` is offered as raw output, so it carries a fixed text. Codex refuses a `CODEX_HOME` that does not exist, so the default home is passed on only to replace an inherited relative one, which the reader ignores. A missing `codex` is located again on every check (a login shell run and four `--version` attempts), as for Claude Code. The app server exits with 0 even when signed out; only the message tells signed out from API key billing.
 
 Archived or compressed sessions are excluded. Explicit refresh rechecks files but cannot make an old observation fresh.
 

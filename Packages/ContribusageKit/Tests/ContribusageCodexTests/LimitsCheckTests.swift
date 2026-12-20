@@ -245,6 +245,9 @@ func usesTheDefaultHomeOtherwise(shellHome: String) async throws {
     #expect(await idle.diagnostics() == head + ["Last limits check: none since launch"])
     _ = try await idle.limits?.fetch()
     #expect(await idle.diagnostics() == head + ["Last limits check: ok"])
+    let cancelled = tree.provider(.codex { _ in throw CancellationError() })
+    _ = try? await cancelled.limits?.fetch()
+    #expect(await cancelled.diagnostics().last == "Last limits check: failed, cancelled")
     for output in [failure(-32603, "x"), failure(-32600, "codex account authentication"), "\(secret)\n"] {
         let provider = tree.provider(.printing(output, exitCode: 1))
         _ = try? await provider.limits?.fetch()
