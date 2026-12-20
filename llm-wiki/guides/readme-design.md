@@ -1,7 +1,7 @@
 ---
 type: guide
 status: active
-updated: 2026-12-19
+updated: 2026-12-20
 tracks: [README.md, docs/assets]
 tags: [docs, design]
 ---

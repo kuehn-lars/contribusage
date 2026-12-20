@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-036]
 tags: [core, scheduling, app, providers]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, App/DebugFakeProvider.swift, App/ProviderRegistration.swift]
@@ -28,3 +28,5 @@ The coordinator keeps one task per enabled provider with limits that consumes `p
 A push also moves a polled source's last success, so a bridge push postpones the next probe; T-6.2 decides whether that is wanted. A push resets no backoff count. The flag is set on the command line (SPEC §15.5), not in a configuration, so no shipped build can carry the fake.
 
 - A pushed report's notes are handed to the app's delivery queue without waiting, like a fetched report's ([[decisions/0038-notification-cycles-and-delivery]]).
+
+Codex is the first source that is polled and pushed ([[decisions/0043-codex-limit-checks]]): the newer date wins, an empty push leaves a polled source alone, and a push postpones the next check, which is wanted there.

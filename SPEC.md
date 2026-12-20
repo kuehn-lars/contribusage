@@ -286,8 +286,8 @@ The menu bar criteria arrive with FR-12 in M4 (T-5.10); until then the menu bar 
 
 | ID | Pri | Requirement |
 |---|---|---|
-| FR-6 | P1 | **Locate `claude`.** Resolution order: (1) user override in Settings, (2) `command -v claude` run once through the user's login shell with `-lc` (usually `/bin/zsh`), (3) known locations on Apple Silicon: `~/.local/bin/claude` (native installer), `/opt/homebrew/bin/claude` (Homebrew), `~/.npm-global/bin/claude`, `/usr/local/bin/claude` (npm with default prefix). A candidate is valid if `claude --version` exits with 0 within 10 s. Cache the resolved path and version; re-resolve when the cached path stops working. |
-| FR-7 | P1 | **Probe.** Run `claude -p "/usage" --no-session-persistence` with the probe folder as working directory, stdin connected to `/dev/null`, stdout and stderr captured, 30 s timeout. At most one probe runs at a time (single flight: concurrent requests await the running probe). |
+| FR-6 | P1 | **Locate the tool.** For Claude Code `claude`, for Codex `codex` (8.5.2) in the same order with its own name. Resolution order: (1) user override in Settings, (2) `command -v claude` run once through the user's login shell with `-lc` (usually `/bin/zsh`), (3) known locations on Apple Silicon: `~/.local/bin/claude` (native installer), `/opt/homebrew/bin/claude` (Homebrew), `~/.npm-global/bin/claude`, `/usr/local/bin/claude` (npm with default prefix). A candidate is valid if `claude --version` exits with 0 within 10 s. Cache the resolved path and version; re-resolve when the cached path stops working. |
+| FR-7 | P1 | **Probe.** Run `claude -p "/usage" --no-session-persistence` with the probe folder as working directory, stdin connected to `/dev/null`, stdout and stderr captured, 30 s timeout. At most one probe runs at a time (single flight: concurrent requests await the running probe). Codex's counterpart is the limits check (8.5.7). |
 | FR-8 | P1 | **Parse limits.** Extract every usage window line generically (grammar in [8.1.3](#813-parsing-rules)). Keep label text exactly as printed so new windows appear without code changes. Also extract: subscription status line, insights block (structured, P-11), raw output. |
 | FR-9 | P1 | **Unparseable output.** If a probe exits 0 but yields zero windows, the Claude Code limits state becomes `unparseable`, the previous snapshot is kept (marked stale), and the popover offers "Show raw output". |
 | FR-10 | P1 | **Persist.** The last successful limits snapshot per provider is persisted and shown immediately on app launch (marked stale if older than the threshold). |
@@ -665,7 +665,7 @@ Query and a sample response: [Appendix C](#appendix-c-github-graphql). Variables
 - **This week** = sum from the locale's first weekday to today.
 - **Total** = `totalContributions` from the API (not recomputed).
 
-### 8.5 Codex CLI: plan limits and activity from local rollouts (post-v1)
+### 8.5 Codex CLI: plan limits from its app server and local rollouts, activity from local rollouts (post-v1)
 
 | | |
 |---|---|
@@ -674,24 +674,24 @@ Query and a sample response: [Appendix C](#appendix-c-github-graphql). Variables
 | **SF Symbol** | `terminal` |
 | **Capabilities** | Limits and activity |
 | **Token categories** | Input, output and cache read. No separate cache write category verified. |
-| **Needs network for polling** | No. Push-only limits and event-driven activity. |
+| **Needs network for polling** | Yes, for the limits check. Session file limits and activity are event driven and local. |
 
 #### 8.5.1 Compliance
 
-OpenAI's terms restrict programmatic extraction of data or output from its services, credential sharing and bypassing limits. This provider uses only usage and lifecycle metadata the unmodified Codex client has already written on the user's Mac during normal use. The provider sends no request to OpenAI, starts no Codex turn and reads no credentials or conversation content into its reports. This is the project's interpretation of the local-file boundary under §2.4. The terms give no explicit exemption for third-party local readers. This is a project decision, not legal advice. OpenAI's opt-in sign-in integration is a separate interface with its own consent and credential flow. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Europe Terms of Use](https://openai.com/policies/eu-terms-of-use/), [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), [ADR-041](llm-wiki/decisions/0041-codex-local-usage-metadata.md).
+OpenAI's terms restrict programmatic extraction of data or output from its services, credential sharing and bypassing limits. This provider uses the usage and lifecycle metadata the unmodified Codex client writes on the user's Mac, and asks that client for the current limits through its app server. The client makes that request with its own login, as `claude -p "/usage"` does for Claude Code (2.1). The app itself contacts no OpenAI service, starts no Codex turn and reads no credentials or conversation content into its reports. This is the project's interpretation of §2. The terms give no explicit exemption for third-party readers or for automated quota checks. This is a project decision, not legal advice. OpenAI's opt-in sign-in integration is a separate interface with its own consent and credential flow. [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/), [Europe Terms of Use](https://openai.com/policies/eu-terms-of-use/), [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source), [ADR-041](llm-wiki/decisions/0041-codex-local-usage-metadata.md), [ADR-043](llm-wiki/decisions/0043-codex-limit-checks.md).
 
 #### 8.5.2 Interfaces
 
 | Interface | Status | Decision |
 |---|---|---|
-| Codex rollout JSONL under the active `CODEX_HOME`'s `sessions/` directory, default `~/.codex/sessions/` | Codex-written files; undocumented format | Read-only allowlist of rollout files and usage fields. Use the existing file reader and file-event support. Use an absolute CODEX_HOME inherited by the app. No shell discovery. Only plain rollout-*.jsonl in sessions/. Exclude archived_sessions/ and compressed files. |
-| `codex --version` | Official CLI | Cheap availability check if needed. Existing readable rollouts can provide data when the binary is absent. |
+| Codex rollout JSONL under the active `CODEX_HOME`'s `sessions/` directory, default `~/.codex/sessions/` | Codex-written files; undocumented format | Read-only allowlist of rollout files and usage fields. Use the existing file reader and file-event support. The home is an absolute `CODEX_HOME` inherited by the app, else an absolute one from the login shell, else the default; resolved once and passed on to the limits check. Only plain rollout-*.jsonl in sessions/. Exclude archived_sessions/ and compressed files. |
+| `codex --version` | Official CLI | Validates the located executable (FR-6, override `provider.codex.pathOverride`). Readable rollouts keep the provider available when no executable is found. |
 | Interactive `/status` and ChatGPT Settings → Usage | Documented human interfaces | Manual comparison while validating fixtures. |
-| App Server `account/read` and `account/rateLimits/read` | Official protocol; the installed CLI marks App Server experimental | Manual research only. The limits RPC can perform an authenticated network request. |
+| `codex app-server`, request `account/rateLimits/read` | Official protocol; the installed CLI marks App Server experimental | The limits check (8.5.7). Codex performs an authenticated network request. |
+| App Server `account/read` | As above | Not used: its result is personal. |
 | Hooks and `codex exec --json` | Official interfaces | Hooks require user configuration and supply no equivalent usage stream in the surveyed schema. Exec starts a turn. |
 
-The reader skips records larger than 1 MiB and bounds each pass by file size at open. The provider has no polling interface. Calling `fetch()` returns the provider-specific error `push-only`.
-
+The reader skips records larger than 1 MiB and bounds each pass by file size at open.
 Read only declared rollout roots, reject traversal outside them and skip unrelated files and symlinks. Use an allowlist of fields for limits, activity and diagnostics. Do not retain, log, display or include raw JSONL in diagnostics, even on a parse failure. [Codex App Server protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), [OpenAI usage guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 #### 8.5.3 Parsing and mapping
@@ -708,17 +708,34 @@ Read only declared rollout roots, reject traversal outside them and skip unrelat
 
 #### 8.5.4 Refresh and staleness
 
-Use a bounded initial scan and one shared incremental watcher for the enabled provider's consumed sources. Reconcile on wake and on an explicit refresh while the provider is enabled. Stop work on disable. Read complete lines, holding a partial tail for the next append. Handle truncation, replacement, rotation and duplicate delivery without re-counting. Use the original observation time in the limits snapshot. Preserve it across restarts and rescans. An elapsed window becomes unknown until a newer observation supplies that window. Other windows can remain usable. Use a provider freshness threshold independent of polling, initially 30 minutes as for Claude Code, independent of file modification times. Suppress threshold notifications from expired windows, historical bootstrap and replayed observations. An observation is live when its own time lies after the moment the app began watching the enabled provider. Use existing cycle and delivery rules for live, valid observations. A changed plan with an unchanged quota sends nothing.
+Use a bounded initial scan and one shared incremental watcher for the enabled provider's consumed sources. Reconcile on wake and on an explicit refresh while the provider is enabled. Stop work on disable. Read complete lines, holding a partial tail for the next append. Handle truncation, replacement, rotation and duplicate delivery without re-counting. Use the original observation time in the limits snapshot. Preserve it across restarts and rescans. An elapsed window becomes unknown until a newer check or observation supplies that window. Other windows can remain usable. Limits go stale after 30 minutes as for Claude Code, independent of file modification times. A limits check and a session file reading fill the same snapshot: a check is dated when it completes, a reading when it was observed, and the newer one wins. An accepted reading postpones the next check (section 12 rule 9). An empty reading never clears a check's result or error. Suppress threshold notifications from expired windows, historical bootstrap and replayed observations. An observation is live when its own time lies after the moment the app began watching the enabled provider. Use existing cycle and delivery rules for live, valid observations. A changed plan with an unchanged quota sends nothing.
 
 #### 8.5.5 Errors and limitations
 
-Distinguish unavailable Codex from an installed tool that has yet to write a usable local sample. With usable activity and missing limits, keep activity visible. A read or format error degrades that source only. Keep the last good limits with honest age and expiry, and expose only a sanitized error or skipped-record count. Limits represent the last observed account quota, while activity describes readable sessions on this Mac. A plan or account switch can leave old samples on disk. Show the plan of the selected observation, and clear superseded windows on a newer valid observation. API billing, credits, model-specific buckets, insights and remote history are outside this phase.
+Distinguish unavailable Codex from an installed tool that has yet to write a usable local sample. With usable activity and missing limits, keep activity visible. A read or format error degrades that source only. Keep the last good limits with honest age and expiry, and expose only a sanitized error or skipped-record count. This includes a missing executable: while a snapshot exists its error shows below the limits, and a newer session file reading clears the error (`limitsWithoutTool` in the descriptor). Limits represent the last checked or observed account quota, while activity describes readable sessions on this Mac. A plan or account switch can leave old samples on disk. Show the plan of the selected observation, and clear superseded windows on a newer valid observation. API billing, credits, model-specific buckets, insights and remote history are outside this phase.
 
 #### 8.5.6 Research and fixtures
 
 Codex CLI 0.179.0 is the verified baseline. Both Plus percentages, durations and resets matched the read-only App Server response. The field-only fixtures in §16.2 use synthetic values. Repeat the comparison and counter reconciliation on supported CLI updates. [R-7 and R-8 evidence](llm-wiki/research/r-7-8-codex-rollouts.md).
 
 For supported activity, count a distinct root `task_started` with `turn_attribution.turn_trigger = user` and matching `turn_id` and `root_turn_id` on a user thread. Count `session_meta.id` once per active local day. Attribute tokens only to a matching `turn_context.turn_id` and model within that turn. Accept the first complete breakdown when it matches the last usage, then check each cumulative increment against the last usage. Rebaseline on discontinuity. Exclude forked histories from activity until attribution is verified. A fork repeats its parent's `session_meta`, so only a rollout's first one identifies it. In an unforked rollout outside a user thread, such as a subagent's, tokens count in the daily totals, but its turns are not requests and it adds no session.
+
+#### 8.5.7 Limits check
+
+Run `codex app-server` in the provider's own owner-only `probe` folder with a 30 s timeout. Concurrent requests join the running check. Write three JSON lines: `initialize` with the client name `contribusage`, the notification `initialized`, and `account/rateLimits/read` with the request ID `contribusage-limits`. Keep standard input open until a line with that ID arrives, then close it, which ends the process. Skip every other line.
+
+From the result read only the `codex` bucket: per window `usedPercent`, `windowDurationMins` and `resetsAt`, plus `planType`. Windows, labels, kinds and the plan marker follow 8.5.3. The result also holds the account ID and credits; they are not decoded, and neither the reply nor an error text reaches the UI, a log or diagnostics.
+
+| Condition | Result |
+|---|---|
+| No executable found | `toolNotFound` |
+| Error -32600 naming "codex account authentication" | `notLoggedIn` |
+| Error -32600 naming "chatgpt authentication" (API key billing) | `unsupportedPlan` with the app's own text |
+| Any other error reply | `providerSpecific`, code `app-server`, message the numeric code |
+| No reply, non-zero exit | `processFailed` without the error output |
+| No reply with exit 0, or no usable window | `unparseable` with a fixed text in place of the reply |
+
+Diagnostics name the executable, its version and type, and the outcome of the last check. Cost and evidence: [R-9](llm-wiki/research/r-9-codex-check-cost.md).
 
 ---
 
@@ -800,8 +817,9 @@ The Claude Code, Codex and GitHub targets depend only on `ContribusageCore`. The
 | `NotificationPlanner` | core | Pure logic: given a fetched limits report and the persisted keys, returns notifications to send; the coordinator runs it (ADR-027). | Deliver notifications itself (the app does). |
 | `HistoryStore`, `IncrementalJSONLReader` | core | Generic history freezing and incremental line reading, reusable by any provider. | Decode tool specific lines. |
 | `Persistence` | core | Versioned, atomic JSON files in Application Support, one folder per provider. | Store secrets. |
+| `ToolLocator`, `ToolExecutable` | core | Find a provider's command line tool (FR-6), cache it and run it. | Know a tool's name or arguments. |
 | Support | core | Protocols with live implementations for time, processes, HTTP, Keychain, file events and paths. | Contain business rules. |
-| `ClaudeCodeProvider` | Claude Code | Descriptor, detection, `ClaudeLocator` (FR-6), probe (FR-7), `UsageParser` (FR-8), window classification, bridge reader and merge (FR-39), transcript decoder and aggregation keys (FR-22 to FR-28). | Touch Claude credentials, call Anthropic endpoints, use the network at all. |
+| `ClaudeCodeProvider` | Claude Code | Descriptor, detection, probe (FR-7), `UsageParser` (FR-8), window classification, bridge reader and merge (FR-39), transcript decoder and aggregation keys (FR-22 to FR-28). | Touch Claude credentials, call Anthropic endpoints, use the network at all. |
 | `GitHubService` | GitHub | GraphQL client, token validation, statistics. | Store the token anywhere but `SecretStore`. |
 
 ### 9.3 Concurrency model
@@ -912,6 +930,7 @@ public struct ProviderDescriptor: Sendable {
     public let tokenCategories: Set<TokenCategory>
     public let limitsPolicy: SchedulePolicy?    // nil if limits are push only or absent
     public let limitsStaleAfter: Duration?      // also applies to push-only sources
+    public let limitsWithoutTool: Bool          // limits also arrive without the executable (8.5.5)
     public let toolText: @Sendable (String) -> String  // printed text → UI text, default as printed (ADR-033)
 }
 
@@ -1239,7 +1258,7 @@ The percentage is always shown as text next to the bar. Each heatmap layer draws
 |---|---|
 | General | Menu bar display mode, offering only modes whose source is on (FR-12), and menu bar provider (hidden while only one provider exists), both with T-5.10 (ADR-028); menu bar style as live previews and color, with a color well for the custom one (FR-51); launch at login; notification thresholds; notify on reset |
 | Popover | Block list in popover order, reorderable by drag (FR-44); per block a visibility toggle and, for a source with daily data, "In heatmap" (FR-48); a provider row expands into toggles for the sections its capabilities declare, reorderable by drag within the row (ADR-034); a drop target lights up and rows slide into place, without motion under Reduce Motion; a block whose source is off is greyed out with a note pointing to Providers or GitHub; heatmap style Combined or Stacked with a legend preview and the three-layer hint (FR-49) |
-| Providers | List of registered providers with enable toggle and availability status. Selecting Claude Code shows: detected `claude` path, version and executable type; override path (file picker) and "Test" button; probe interval (1 to 60 min); status line bridge instructions (P3: installer); "Delete data for this provider", offered while the provider is off (ADR-028) |
+| Providers | List of registered providers with enable toggle and availability status. Claude Code and Codex show: detected `claude` or `codex` path, version and executable type; override path (file picker) and "Test" button; limits interval (1 to 60 min). Claude Code also: status line bridge instructions (P3: installer); "Delete data for this provider", offered while the provider is off (ADR-028) |
 | GitHub | On/off switch, keeping the token (FR-43); account row: "@login" with "Connected" or, after a 401, "Token invalid or expired", and "Disconnect" (deletes the token); token secure field with "Connect", or "Replace" while connected (the saved token stays until the new one validates); refresh interval (10 min to 6 h); link to GitHub's token creation page |
 | Advanced | Open data folder; reset caches (never history, never the notification keys, ADR-028); copy diagnostics |
 | About | The app icon, name, version and build, a one-line description, the copyright (author, from the Info.plist), links to the source code, the license and the README's acknowledgements |
@@ -1257,6 +1276,7 @@ The percentage is always shown as text next to the bar. Each heatmap layer draws
 | Source | Automatic interval (default / min / max) | Extra triggers | Stale after | On failure |
 |---|---|---|---|---|
 | Claude Code limits probe | 5 min / 1 min / 60 min | Popover opened and data older than 5 min; a window's reset time reached; wake (after 10 s); manual | 30 min | Exponential backoff: 2×, 4×, 8× the interval, capped at 60 min; reset on success |
+| Codex limits check | 5 min / 1 min / 60 min | As the Claude Code probe | 30 min | Same backoff; session file readings keep arriving (8.5.4) |
 | Claude Code bridge file | Event driven (file watch) | none | 30 min | Ignore file, fall back to probe |
 | Claude Code transcripts | Event driven (FSEvents, 5 s debounce) | Popover opened; wake | not applicable | Retry on next event |
 | GitHub | 30 min / 10 min / 6 h | Popover opened and data older than 10 min; wake (after 10 s); token changed; manual | 2 h | Rate limit: run again at the reset, not earlier even manually; other errors: 2×, 4×, 8× backoff capped at 6 h; no token or 401: no automatic run until the token changes, manual refresh still runs (ADR-022) |
@@ -1265,9 +1285,9 @@ The percentage is always shown as text next to the bar. Each heatmap layer draws
 Global rules:
 
 1. Nothing runs while the Mac sleeps. On wake, wait 10 s (network), then run every source that is due.
-2. When offline (`NWPathMonitor`), network dependent sources (the Claude Code probe, GitHub) are skipped and marked "offline"; they run as soon as the path is satisfied, within their `manualFloor`. A source waiting for a token or a rate limit's reset keeps that state and that wait. Each provider declares in its descriptor section whether its polled source needs the network (Claude Code: yes).
+2. When offline (`NWPathMonitor`), network dependent sources (the Claude Code probe, the Codex limits check, GitHub) are skipped and marked "offline"; they run as soon as the path is satisfied, within their `manualFloor`. A source waiting for a token or a rate limit's reset keeps that state and that wait. Each provider declares in its descriptor section whether its polled source needs the network (Claude Code and Codex: yes).
 3. Low Power Mode doubles automatic intervals.
-4. Manual refresh ignores intervals and backoff, but never runs a polled source more often than its `manualFloor` (Claude Code probe and GitHub: 30 s).
+4. Manual refresh ignores intervals and backoff, but never runs a polled source more often than its `manualFloor` (Claude Code probe, Codex limits check and GitHub: 30 s).
 5. At most one child process runs at a time across all providers (NFR-18). When several are due, they run in registry order.
 6. Disabled providers are never scheduled.
 7. The scheduling decision is a pure function, `nextRun(policy:lastSuccess:lastAttempt:failures:now:conditions:manual:triggers:) -> Date?`, fully unit tested and provider neutral. `conditions` carries online, Low Power Mode, asleep and the last wake; `nil` means not scheduled (asleep, or offline for a source that needs the network). The coordinator runs the unsupported-plan recheck (section 13) through it as a 6 h policy (ADR-018).
@@ -1300,7 +1320,7 @@ Global rules:
 
 - **Secrets:** only the GitHub token, stored in the Keychain (`kSecClassGenericPassword`, accessible after first unlock, this device only). Never logged, never shown after saving (only "Connected as @login").
 - **Tool credentials:** never accessed, for any provider (principle 2). Code review checklist item for every PR touching a provider target.
-- **Process execution:** only executables resolved by a provider's locator (v1: the resolved `claude` path) and, once per provider for PATH resolution, `/bin/zsh -lc 'command -v <constant tool name>'` with a constant string. All other invocations use argument arrays; never build shell strings from user input or file content.
+- **Process execution:** only executables resolved by a provider's locator (`claude`, `codex`) and, through the login shell with constant strings, `command -v <constant tool name>` with `$PATH` for each locator and one `printf` of a provider's home variable (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, 8.3.1, 8.5.2). All other invocations use argument arrays; never build shell strings from user input or file content.
 - **Network:** the app itself only talks to `api.github.com` over HTTPS. Provider targets have no network access by design (no `HTTPTransport` is passed to them). The `claude` child process talks to Anthropic as it always does; the app does not inspect or proxy that traffic.
 - **Files:** reads only the roots declared in provider sections (v1: Claude Code transcript roots and the bridge file) and its own Application Support folder. Writes only its own folder (and, for FR-39 with consent, `~/.claude/settings.json` plus a backup).
 - **Logging:** `os.Logger` with subsystem = bundle id and categories `providers.<id>`, `github`, `scheduler`, `persistence`. Paths logged with `privacy: .private`. No token, no transcript content, no prompt text.
@@ -1347,7 +1367,7 @@ contribusage/
 │       ├── Sources/
 │       │   ├── ContribusageCore/
 │       │   │   ├── Models/           (Snapshot, SourceState, UsageWindow, ActivityDay, …)
-│       │   │   ├── Providers/        (UsageProvider, LimitsSource, ActivitySource, ProviderDescriptor, ProviderRegistry)
+│       │   │   ├── Providers/        (UsageProvider, LimitsSource, ActivitySource, ProviderDescriptor, ProviderRegistry, ToolLocator, ToolExecutable)
 │       │   │   ├── Activity/         (IncrementalJSONLReader, HistoryStore)
 │       │   │   ├── Scheduling/       (Schedule, RefreshCoordinator)
 │       │   │   ├── Notifications/NotificationPlanner.swift
@@ -1356,9 +1376,9 @@ contribusage/
 │       │   │   └── Resources/Localizable.xcstrings  (the core's texts: reset text, notification titles; ADR-031)
 │       │   ├── ContribusageClaudeCode/
 │       │   │   ├── ClaudeCodeProvider.swift   (descriptor, detection and the probe as its LimitsSource: locate cache, error mapping)
-│       │   │   ├── Limits/           (ClaudeLocator, UsageParser with window classification, StatusLineBridgeReader)
+│       │   │   ├── Limits/           (UsageParser with window classification, StatusLineBridgeReader)
 │       │   │   └── Activity/         (TranscriptLine, TranscriptAggregator, TranscriptRoots)
-│       │   ├── ContribusageCodex/   (provider, local rollout reader, limits and activity)
+│       │   ├── ContribusageCodex/   (provider, limits check, local rollout reader, limits and activity)
 │       │   └── ContribusageGitHub/
 │       │       └── (GitHubClient, GitHubService; statistics in `ContributionStats`)
 │       └── Tests/
@@ -1594,7 +1614,7 @@ Scrubbing rule for real fixtures: replace user names, paths, prompt text and ids
 - For polled sources, `fetch()` honours cancellation within 2 s (fake process runner that never finishes). Test a push-only source through `pushedUpdates()` without polling fixtures.
 - Failures surface as `SourceError`, never as crashes or untyped errors.
 - Cancelling the consumer of `reports()` releases all file watching (fake `FileEvents` reports zero active streams).
-- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity or local push-only limits report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the roots in the provider’s §8 contract plus its own storage folder). Not covered: child processes, writes, and polled limits reads such as the locator's look at the `claude` executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
+- The provider performs no HTTP (it receives no `HTTPTransport`; holds by construction) and reads no path outside its declared roots: every listing and read goes through `FileReading`, whose fake passes through to the disk and records each URL; up to the first activity or local push-only limits report, at least one URL must be recorded and every recorded URL, symlinks resolved, must lie inside the roots the test wiring declares (the roots in the provider’s §8 contract plus its own storage folder). Not covered: child processes, writes, and polled limits reads such as the locator's look at the located executable (FR-36) ([ADR-025](llm-wiki/decisions/0025-read-roots-check-with-t-4-7.md)).
 
 `FakeProvider` intentionally differs from Claude Code: only one window of kind `weekly`, limits delivered only via `pushedUpdates()`, token categories `input` and `output` only.
 
@@ -1745,6 +1765,12 @@ Tracking issue [#55](https://github.com/kuehn-lars/contribusage/issues/55).
 - [x] **T-7.2** Build the limits and activity sources behind one provider target. Test both through the provider with controlled files, clock and file events. Cover cumulative deltas, reloads, missing data and watcher lifetime. Extend provider conformance to validate the push-only path without polling fixtures and to assert declared roots for both consumers. *(§8.5, FR-3, FR-25, NFR-17)* Depends: T-7.1.
 - [x] **T-7.3** Register Codex and wire observation time, window expiry and optional plan through the existing coordinator and UI. Cover provider disablement, the menu bar, popover, heatmap, notifications, copy statistics and diagnostics. Verify cache compatibility, localization, VoiceOver and the extra provider's resource budget. *(FR-2, FR-12 to FR-15, FR-36, FR-42, FR-48, FR-50, NFR-2, NFR-7)* Depends: T-7.2.
 
+Limits checks, tracking issue [#62](https://github.com/kuehn-lars/contribusage/issues/62):
+
+- [x] **T-7.4** Move the locator and its cache to the core for both providers; let a process request carry input and end at its reply. *(FR-6, FR-7, §8.5.2)* Accept: the locator tests pass for both names, and a live test shows a tool that answers only while its input is open.
+- [x] **T-7.5** The Codex limits check, the home from the login shell, and the newest reading winning in the coordinator. *(§8.5.4, §8.5.5, §8.5.7, section 12, ADR-043)* Depends: T-7.4. Accept: every row of the §8.5.7 table is tested through the provider, and the account ID appears in no report, error or diagnostics line.
+- [x] **T-7.6** Codex's rows in Settings, shared with Claude Code; README. *(11.6, NFR-8 to NFR-10)* Depends: T-7.5.
+
 ---
 
 ## 18. Decision log
@@ -1770,6 +1796,7 @@ Decisions are recorded as ADR pages in [`llm-wiki/decisions/`](llm-wiki/decision
 | Q-8 | Could Claude Code's `stats-cache.json` (behind `/stats`) fill heatmap days that Claude Code already deleted from its transcripts? It is undocumented, versioned and updated with a lag; not used (ADR-032) | Nothing | Open |
 | R-7 | Which Pro and other plan variants produce usable local observations? Compare fresh CLI rollouts with `/status` or the official read-only RPC, including weekly-only, missing-plan, logged-out and API billing cases. | Claims of support for additional plan variants | Plus matched App Server (0.179.0). Pro and other variants open |
 | R-8 | Which rollouts and lifecycle fields enable accurate daily usage? Verify complete counters, context estimates, repeats, cache writes, forks, archives, disabled persistence, custom homes, retention and incremental watcher cost. | T-7.1 activity and watch rules | 0.179.0 baseline in §8.5.6. Forks, compressed logs, nonzero cache writes and retention remain open. Performance in T-7.3 |
+| R-9 | What does a Codex limits check cost the Mac and the plan? | Nothing; confirm before release | Answered: about 0.1 s CPU per check, no quota change over fifteen checks, about 0.02 % app CPU at the 5 min default (0.179.0) |
 
 ### 19.2 Risks
 

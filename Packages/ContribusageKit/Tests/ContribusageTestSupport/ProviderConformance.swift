@@ -7,7 +7,7 @@ import os
 /// The shared checks of SPEC §16.4, run from every provider's test target against the provider wired to fakes.
 /// Violations are recorded as test issues at the caller's line.
 ///
-/// "No reads outside the declared roots" covers what a push-only or activity source opens, lists or reads through `FileReading`
+/// "No reads outside the declared roots" covers what a pushing or activity source opens, lists or reads through `FileReading`
 /// up to its first report: an enumerated folder counts when it is opened, an entry when it is read. An activity source
 /// that records no read at all fails, so bypassing the seam cannot pass. Paths are compared whole component by whole
 /// component after resolving symlinks on both sides. Not covered: child processes (`claude`, the login shell) read
@@ -38,7 +38,8 @@ public enum ProviderConformance {
                 limits, of: provider.descriptor.id, neverFinishing: neverFinishing?.limits, failing: failing?.limits,
                 pushOnly: pushOnly, at: sourceLocation
             )
-            if pushOnly, !readRoots.isEmpty {
+            // A polled source may push from files too (Codex); one that reads none has nothing to check.
+            if pushOnly || fileReader?.reads.count ?? 0 > start, !readRoots.isEmpty {
                 await checkFiles(fileEvents, fileReader, since: start, readRoots: readRoots, at: sourceLocation)
             }
         }

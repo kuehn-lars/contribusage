@@ -49,6 +49,8 @@ public struct ProviderDescriptor: Sendable {
     public let limitsPolicy: SchedulePolicy?
     /// A push-only source can go stale without a polling schedule.
     public let limitsStaleAfter: Duration?
+    /// Limits also arrive without the tool's executable (SPEC §8.5.5), so a missing one keeps the last limits visible.
+    public let limitsWithoutTool: Bool
     /// A text the tool printed (a window label, an insights period or summary) as the UI shows it, in the app's
     /// language (NFR-10); the printed text stays the key.
     public let toolText: @Sendable (String) -> String
@@ -57,6 +59,7 @@ public struct ProviderDescriptor: Sendable {
         id: ProviderID, displayName: String, symbolName: String, heatmapHue: HeatmapHue,
         capabilities: ProviderCapabilities,
         tokenCategories: Set<TokenCategory>, limitsPolicy: SchedulePolicy?, limitsStaleAfter: Duration? = nil,
+        limitsWithoutTool: Bool = false,
         toolText: @escaping @Sendable (String) -> String = { $0 }
     ) {
         self.id = id
@@ -67,6 +70,7 @@ public struct ProviderDescriptor: Sendable {
         self.tokenCategories = tokenCategories
         self.limitsPolicy = limitsPolicy
         self.limitsStaleAfter = limitsStaleAfter ?? limitsPolicy?.staleAfter
+        self.limitsWithoutTool = limitsWithoutTool
         self.toolText = toolText
     }
 }
@@ -90,11 +94,14 @@ public protocol UsageProvider: Sendable {
     func detectAvailability() async -> ProviderAvailability
     var limits: (any LimitsSource)? { get }
     var activity: (any ActivitySource)? { get }
+    /// The command line tool the provider runs, with its rows in Settings (SPEC §11.6); `nil` if it runs none.
+    var tool: ToolExecutable? { get }
     /// Provider specific lines for "Copy diagnostics" (FR-36). May run detection, never a fetch; never holds a secret.
     func diagnostics() async -> [String]
 }
 
 extension UsageProvider {
+    public var tool: ToolExecutable? { nil }
     public func diagnostics() async -> [String] { [] }
 }
 

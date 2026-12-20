@@ -79,7 +79,7 @@
 
 ## Private by design
 
-- **No credentials.** contribusage never reads your Claude Code or Codex login. It asks the official `claude` command, the way you would in Terminal, and reads the session files both tools keep on your Mac.
+- **No credentials.** contribusage never reads your Claude Code or Codex login. It asks the official `claude` and `codex` commands, which use their own login, and reads the session files both tools keep on your Mac.
 - **No prompts.** It keeps counts, models and times from those files, never your messages.
 - **No tracking.** There is no analytics and no crash reporter. The app itself contacts only `api.github.com`, and only if you connect GitHub. That token stays in your Keychain.
 
@@ -105,7 +105,8 @@ You need [Claude Code](https://code.claude.com) with a subscription, [Codex](htt
 | **Claude Code limits** | `claude -p "/usage"` | Every 5 minutes by default, 1 minute at the fastest |
 | **Claude Code plan** | `claude auth status`, only the plan's name | With the limits |
 | **Claude Code activity** | Transcripts in `~/.claude/projects` | As files change |
-| **Codex** | Session files in `~/.codex/sessions` | As files change |
+| **Codex limits and plan** | `codex app-server`, plus session files | Every 5 minutes by default, 1 minute at the fastest, and as files change |
+| **Codex activity** | Session files in `~/.codex/sessions` | As files change |
 | **GitHub** | GraphQL API with your token | Every 10 minutes to 6 hours |
 
 When a tool adds or drops a limit, the app follows without an update. Checking Claude Code every minute takes about 0.08 % CPU and 23 MB of memory ([measurements](llm-wiki/research/r-1-probe-cost.md)).
@@ -114,11 +115,11 @@ When a tool adds or drops a limit, the app follows without an update. Checking C
 <summary><b>Good to know about Codex</b></summary>
 <br>
 
-- Codex limits appear once Codex has written them on this Mac. They show the last value Codex recorded, with its age, and count as stale after 30 minutes.
-- After a limit resets, its value stays unknown until you use Codex again. Refresh rereads the files and never starts a Codex turn.
+- Limits come from Codex's own app server, which Codex marks as experimental. A check starts no Codex turn. The newest value wins, whether it comes from a check or from a session file.
+- If a check fails, the last limits stay visible with their age, and session files keep updating them. They count as stale after 30 minutes.
 - Activity leaves out archived, compressed and forked sessions. In Codex 0.179.0 that includes subagents.
-- If you use a custom `CODEX_HOME`, start contribusage with that variable set to an absolute path. Apps opened from Finder do not see your shell's settings.
-- The format is [verified](llm-wiki/research/r-7-8-codex-rollouts.md) with Codex CLI 0.179.0 on the Plus plan.
+- A custom `CODEX_HOME` is read from your login shell and must be an absolute path.
+- The formats are [verified](llm-wiki/research/r-7-8-codex-rollouts.md) with Codex CLI 0.179.0 on the Plus plan.
 
 </details>
 

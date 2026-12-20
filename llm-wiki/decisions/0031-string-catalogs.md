@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-031]
 tags: [app, core, localization]
 tracks: [App/Resources/Localizable.xcstrings, Packages/ContribusageKit/Sources/ContribusageCore/Resources/Localizable.xcstrings, .github/workflows/ci.yml]

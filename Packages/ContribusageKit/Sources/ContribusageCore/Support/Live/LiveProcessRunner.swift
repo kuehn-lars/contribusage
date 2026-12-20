@@ -1,7 +1,7 @@
 import Foundation
 
-/// Runs child processes for every provider (SPEC §8.1.1, FR-7): stdin `/dev/null`, stdout and stderr read
-/// concurrently, the timeout sends SIGTERM and SIGKILL 2 s later, as does cancelling the calling task.
+/// Runs child processes for every provider (SPEC §8.1.1, FR-7): stdin `/dev/null` or the request's input, stdout
+/// and stderr read concurrently, the timeout sends SIGTERM and SIGKILL 2 s later, as does cancelling the calling task.
 /// At most one process runs at a time across all instances (NFR-18); later calls wait their turn.
 public struct LiveProcessRunner: ProcessRunning {
     private static let gate = Gate()
@@ -20,7 +20,10 @@ public struct LiveProcessRunner: ProcessRunning {
         process.arguments = request.arguments
         process.currentDirectoryURL = request.workingDirectory
         if let environment = request.environment { process.environment = environment }
-        process.standardInput = FileHandle.nullDevice
+        let stdin = request.input.map { _ in Pipe() }
+        // A tool that exits without reading makes the write fail instead of raising SIGPIPE in the app.
+        if let stdin { _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1) }
+        process.standardInput = stdin ?? FileHandle.nullDevice
         let stdout = Pipe()
         let stderr = Pipe()
         process.standardOutput = stdout
@@ -32,8 +35,15 @@ public struct LiveProcessRunner: ProcessRunning {
         // Readers start only after a successful launch: before it, the write ends are still open here.
         // ponytail: a grandchild that keeps the pipes open delays the result until it exits; kill the
         // process group if a tool ever does that.
-        async let output = readToEnd(stdout.fileHandleForReading)
+        // One queue writes the input and later closes it, so a close never races the write.
+        let inputQueue = DispatchQueue(label: "contribusage.process-input", qos: .utility)
+        let inputEnd = stdin?.fileHandleForWriting
+        let closeInput: @Sendable () -> Void = { inputQueue.async { try? inputEnd?.close() } }
+        async let output = readToEnd(stdout.fileHandleForReading, until: request.input?.until, thenClose: closeInput)
         async let errors = readToEnd(stderr.fileHandleForReading)
+        if let handle = inputEnd, let input = request.input {
+            inputQueue.async { try? handle.write(contentsOf: Data(input.text.utf8)) }
+        }
         let deadline = Task {
             guard (try? await Task.sleep(for: request.timeout)) != nil else { return false }
             stop(process)
@@ -64,9 +74,27 @@ public struct LiveProcessRunner: ProcessRunning {
         }
     }
 
-    private static func readToEnd(_ handle: FileHandle) async -> Data {
+    /// Calls `closeInput` at the first complete line containing `marker`, or at the end of the output.
+    private static func readToEnd(
+        _ handle: FileHandle, until marker: String? = nil, thenClose closeInput: (@Sendable () -> Void)? = nil
+    ) async -> Data {
         await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async { continuation.resume(returning: handle.readDataToEndOfFile()) }
+            DispatchQueue.global(qos: .utility).async {
+                var output = Data()
+                if let marker {
+                    var line = output.startIndex
+                    reading: while case let chunk = handle.availableData, !chunk.isEmpty {
+                        output.append(chunk)
+                        while let end = output[line...].firstIndex(of: UInt8(ascii: "\n")) {
+                            if output[line..<end].firstRange(of: Data(marker.utf8)) != nil { break reading }
+                            line = output.index(after: end)
+                        }
+                    }
+                    closeInput?()
+                }
+                output.append(handle.readDataToEndOfFile())
+                continuation.resume(returning: output)
+            }
         }
     }
 }

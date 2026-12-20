@@ -733,3 +733,170 @@ func emptyPushDistinguishesMissingToolFromMissingSample(availability: ProviderAv
     let json = #"{"provider":"codex","windows":[]}"#
     #expect(try JSONDecoder().decode(LimitsReport.self, from: Data(json.utf8)).plan == nil)
 }
+
+/// SPEC §8.5.4: a source that is polled and pushed, like Codex; `fetch` answers each poll.
+private struct PolledAndPushed: UsageProvider, LimitsSource {
+    let descriptor = ProviderDescriptor(
+        id: a, displayName: "Both", symbolName: "terminal", heatmapHue: .blue, capabilities: .limits,
+        tokenCategories: [],
+        limitsPolicy: SchedulePolicy(
+            defaultInterval: .seconds(300), minimumInterval: .seconds(60), maximumInterval: .seconds(3600),
+            staleAfter: .seconds(1800), manualFloor: .seconds(30), needsNetwork: true),
+        limitsWithoutTool: true)
+    let updates = AsyncStream.makeStream(of: LimitsReport.self)
+    let rescans = OSAllocatedUnfairLock(initialState: 0)
+    let poll: @Sendable () async throws -> LimitsReport
+
+    var limits: (any LimitsSource)? { self }
+    var activity: (any ActivitySource)? { nil }
+    func detectAvailability() async -> ProviderAvailability { .available(version: "1") }
+    func fetch() async throws -> LimitsReport { try await poll() }
+    func pushedUpdates() -> AsyncStream<LimitsReport> { updates.stream }
+    func rescan() async { rescans.withLock { $0 += 1 } }
+}
+
+extension Log {
+    fileprivate var last: SourceState<LimitsReport>? { updates.last?.1 }
+
+    /// Waits until a state matches; records an issue if none does within 2 s.
+    fileprivate func waitFor(
+        _ what: String, sourceLocation: SourceLocation = #_sourceLocation,
+        _ matches: (SourceState<LimitsReport>) -> Bool
+    ) async {
+        for _ in 0..<200 {
+            if let last, matches(last) { return }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        Issue.record("never \(what): \(updates)", sourceLocation: sourceLocation)
+    }
+}
+
+extension SourceState<LimitsReport> {
+    fileprivate var percent: Double? { snapshot?.value.windows.first?.usedPercent }
+    fileprivate var error: SourceError? { if case .failed(let error, _) = self { error } else { nil } }
+}
+
+@Test func theNewestOfPollAndPushWins() async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let source = PolledAndPushed { report(a, percent: 40) }
+    let coordinator = coordinator([source], time: time, log: log)
+    await coordinator.start()
+    await log.waitFor("polled") { $0.percent == 40 && !isLoading($0) }
+
+    time.advance(by: .seconds(120))
+    source.updates.continuation.yield(emptyLimits)
+    source.updates.continuation.yield(report(a, percent: 30, observedAt: start - 60))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 120))
+    await log.waitFor("pushed") { $0.percent == 43 }
+    #expect(!log.updates.contains { $0.1.percent == 30 || $0.1.snapshot?.value.windows.isEmpty == true })
+
+    // The push postpones the poll to 300 s after it, and the poll replaces it.
+    time.advance(by: .seconds(200))
+    #expect(await coordinator.runDue() == start + 420)
+    #expect(log.last?.percent == 43)
+    time.advance(by: .seconds(100))
+    await coordinator.runDue()
+    #expect(log.last?.percent == 40)
+    #expect(log.last?.snapshot?.fetchedAt == start + 420)
+    await coordinator.stop()
+}
+
+/// SPEC §8.5.5: a failed poll, a missing tool included, keeps the last limits, and the files keep updating them.
+@Test(arguments: [SourceError.timedOut, .toolNotFound, .notLoggedIn])
+func pushesOutliveAFailingPoll(error: SourceError) async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let source = PolledAndPushed { throw error }
+    let coordinator = coordinator([source], time: time, log: log)
+    await coordinator.start()
+    await log.waitFor("failed") { $0.snapshot == nil && !isLoading($0) }
+    source.updates.continuation.yield(emptyLimits)
+    let failed = log.updates.count
+
+    time.advance(by: .seconds(60))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 50))
+    await log.waitFor("pushed") { $0.percent == 43 && $0.error == nil }
+    #expect(log.updates.count == failed + 1, "the empty push changed the state")
+
+    time.advance(by: .seconds(40))  // past the manual floor, which a push starts too
+    await coordinator.refreshNow()
+    #expect(log.last?.error == error)
+    #expect(log.last?.percent == 43)
+    #expect(log.last?.snapshot?.fetchedAt == start + 50)
+
+    // The same quota observed again later is proof enough to clear the error.
+    time.advance(by: .seconds(10))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 105))
+    await log.waitFor("recovered") { $0.error == nil && $0.snapshot?.fetchedAt == start + 105 }
+    await coordinator.stop()
+}
+
+/// A push that lands while a poll is failing is not rolled back to what the poll started from.
+@Test func aPushDuringAFailingPollStays() async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let gate = AsyncStream.makeStream(of: Void.self)
+    let source = PolledAndPushed {
+        for await _ in gate.stream { break }
+        throw SourceError.timedOut
+    }
+    let coordinator = coordinator([source], time: time, log: log)
+    await coordinator.start()
+    await log.waitFor("loading") { isLoading($0) }
+    time.advance(by: .seconds(5))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 5))
+    await log.waitFor("pushed") { $0.percent == 43 }
+    gate.continuation.yield()
+    await log.waitFor("failed") { $0.error == .timedOut }
+    #expect(log.last?.percent == 43)
+    await coordinator.stop()
+}
+
+/// FR-15 across both ways in: one note per threshold and cycle.
+@Test func pollAndPushShareTheirNotifications() async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let sent = OSAllocatedUnfairLock(initialState: 0)
+    let notes = RefreshCoordinator<Int>.Notifications(
+        settings: { NotificationPlanner.Settings(thresholds: [50]) },
+        deliver: { notes in sent.withLock { $0 += notes.count } })
+    let reset = start + 7200
+    let source = PolledAndPushed { report(a, percent: 60, resetsAt: reset) }
+    let coordinator = coordinator([source], time: time, log: log, notifications: notes)
+    await coordinator.start()
+    await log.waitFor("polled") { $0.percent == 60 && !isLoading($0) }
+    time.advance(by: .seconds(60))
+    source.updates.continuation.yield(report(a, percent: 61, resetsAt: reset, observedAt: start + 60))
+    await log.waitFor("pushed") { $0.percent == 61 }
+    await coordinator.stop()
+    #expect(sent.withLock { $0 } == 1)
+}
+
+/// SPEC §8.5.4: the files are re-read on wake and manual refresh although the source is polled.
+@Test func aPolledSourceRescansItsPushesToo() async {
+    let source = PolledAndPushed { report(a) }
+    let coordinator = coordinator([source], log: Log())
+    await coordinator.refreshNow()
+    await coordinator.update(ScheduleConditions(lastWake: start))
+    #expect(source.rescans.withLock { $0 } == 2)
+}
+
+/// Offline, the same quota pushed again is no news and does not flip the state.
+@Test func offlineRepeatsDoNotFlipTheState() async {
+    let time = FakeTimeSource(now: start)
+    let log = Log()
+    let source = PolledAndPushed { report(a, percent: 40) }
+    let coordinator = coordinator([source], time: time, log: log)
+    await coordinator.update(ScheduleConditions(isOnline: false))
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start - 10))
+    await coordinator.start()
+    await log.waitFor("offline") { $0.error == .offline }
+    time.advance(by: .seconds(60))
+    let before = log.updates.count
+    source.updates.continuation.yield(report(a, percent: 43, observedAt: start + 30))
+    source.updates.continuation.yield(report(a, percent: 44, observedAt: start + 40))
+    await log.waitFor("new quota") { $0.percent == 44 }
+    #expect(log.updates.count == before + 1)
+    await coordinator.stop()
+}

@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-040]
 tags: [design, icon, distribution]
 tracks: [App/AppIcon.icon, Contribusage.xcodeproj, docs/assets, Packages/ContribusageKit/Sources/ContribusageClaudeCode/ClaudeCodeProvider.swift]
