@@ -21,6 +21,16 @@
         }
       }
     },
+    "Codex uses an API key, which has no plan limits." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex verwendet einen API-Schlüssel. Dafür gibt es keine Abo-Limits."
+          }
+        }
+      }
+    },
     "Weekly" : {
       "localizations" : {
         "de" : {

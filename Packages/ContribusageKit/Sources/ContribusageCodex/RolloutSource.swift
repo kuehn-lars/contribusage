@@ -4,14 +4,16 @@ import os
 
 private let log = Logger(subsystem: "contribusage", category: "codex")
 
-/// One incremental reader and FSEvents stream for all subscribers of both sources.
-actor RolloutSource: LimitsSource, ActivitySource {
+/// One incremental reader and FSEvents stream for all subscribers: Codex's activity and the limits its files push.
+actor RolloutSource: ActivitySource {
     private enum Subscriber {
         case limits(AsyncStream<LimitsReport>.Continuation)
         case activity(AsyncStream<ActivityReport>.Continuation)
     }
 
-    private let sessions: URL
+    private let home: CodexHome
+    /// Resolved on the first subscription.
+    private var sessions: URL?
     private let events: any FileEvents
     private let files: any FileReading
     private let paths: AppPaths
@@ -37,20 +39,16 @@ actor RolloutSource: LimitsSource, ActivitySource {
     private var watcher: Task<Void, Never>?
 
     init(
-        sessions: URL, fileEvents: any FileEvents, fileReader: any FileReading, paths: AppPaths,
+        home: CodexHome, fileEvents: any FileEvents, fileReader: any FileReading, paths: AppPaths,
         time: any TimeSource, calendar: Calendar
     ) {
-        self.sessions = sessions
+        self.home = home
         events = fileEvents
         files = fileReader
         self.paths = paths
         self.time = time
         self.calendar = calendar
         reader = IncrementalJSONLReader(fileReader: fileReader, maximumLineBytes: 1 << 20, followingSymlinks: false)
-    }
-
-    func fetch() async throws -> LimitsReport {
-        throw SourceError.providerSpecific(code: "push-only", message: "limits are only pushed")
     }
 
     nonisolated func pushedUpdates() -> AsyncStream<LimitsReport> { stream { .limits($0) } }
@@ -73,7 +71,9 @@ actor RolloutSource: LimitsSource, ActivitySource {
         }
     }
 
-    private func subscribe(_ id: UUID, _ subscriber: Subscriber) {
+    private func subscribe(_ id: UUID, _ subscriber: Subscriber) async {
+        let sessions = await home.sessions
+        self.sessions = sessions
         guard !Task.isCancelled else { return }
         subscribers[id] = subscriber
         if watcher == nil {
@@ -96,7 +96,7 @@ actor RolloutSource: LimitsSource, ActivitySource {
     }
 
     func rescan() {
-        guard !subscribers.isEmpty else { return }
+        guard !subscribers.isEmpty, let sessions else { return }
         var vanished = Set(rollouts.keys)
         if sessions.resolvingSymlinksInPath().pathComponents == sessions.pathComponents,
             let entries = files.enumerator(at: sessions)
@@ -142,7 +142,7 @@ actor RolloutSource: LimitsSource, ActivitySource {
     }
 
     private func read(_ url: URL) {
-        guard url.isFileURL, !url.pathComponents.contains("..") else { return }
+        guard let sessions, url.isFileURL, !url.pathComponents.contains("..") else { return }
         let file = url.standardizedFileURL
         guard file.lastPathComponent.hasPrefix("rollout-"), file.pathExtension == "jsonl",
             file.pathComponents.starts(with: sessions.pathComponents),

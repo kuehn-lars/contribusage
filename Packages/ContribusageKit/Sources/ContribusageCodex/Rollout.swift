@@ -105,8 +105,7 @@ struct Rollout: Decodable {
                 }
             }
             windows = found
-            // Only a verified marker becomes a name (SPEC §8.5.3), so no free text reaches the UI or diagnostics.
-            plan = (try? fields.decode(String.self, forKey: .planType)) == "plus" ? "Plus" : nil
+            plan = planName(try? fields.decode(String.self, forKey: .planType))
         }
     }
 
@@ -128,21 +127,7 @@ struct Rollout: Decodable {
             resetsAt = try? fields.decode(Int.self, forKey: .resetsAt)
         }
 
-        var window: UsageWindow? {
-            guard (0...100).contains(usedPercent), windowMinutes > 0 else { return nil }
-            let kind: WindowKind =
-                switch windowMinutes {
-                case 300: .session
-                case 10_080: .weekly
-                default: .other
-                }
-            let reset = resetsAt.flatMap {
-                (1...253_402_300_799).contains($0) ? Date(timeIntervalSince1970: Double($0)) : nil
-            }
-            return UsageWindow(
-                label: "\(windowMinutes)", kind: kind, usedPercent: usedPercent,
-                isBelowOne: usedPercent > 0 && usedPercent < 1, resetsAt: reset)
-        }
+        var window: UsageWindow? { UsageWindow(usedPercent: usedPercent, minutes: windowMinutes, reset: resetsAt) }
     }
 
     var date: Date? {
@@ -159,6 +144,28 @@ struct Rollout: Decodable {
             observedAt: date, plan: quota.plan)
     }
 }
+
+extension UsageWindow {
+    /// One window as both sources report it (SPEC §8.5.3), so labels and notification keys agree; `nil` if unusable.
+    init?(usedPercent: Double, minutes: Int, reset: Int?) {
+        guard (0...100).contains(usedPercent), minutes > 0 else { return nil }
+        let kind: WindowKind =
+            switch minutes {
+            case 300: .session
+            case 10_080: .weekly
+            default: .other
+            }
+        let resetsAt = reset.flatMap {
+            (1...253_402_300_799).contains($0) ? Date(timeIntervalSince1970: Double($0)) : nil
+        }
+        self.init(
+            label: "\(minutes)", kind: kind, usedPercent: usedPercent,
+            isBelowOne: usedPercent > 0 && usedPercent < 1, resetsAt: resetsAt)
+    }
+}
+
+/// Only a verified marker becomes a name (SPEC §8.5.3), so no free text reaches the UI or diagnostics.
+func planName(_ marker: String?) -> String? { marker == "plus" ? "Plus" : nil }
 
 /// The duration in minutes stays the key across locale and plan changes.
 func title(_ label: String) -> String {

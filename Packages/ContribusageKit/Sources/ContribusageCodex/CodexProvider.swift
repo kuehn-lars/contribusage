@@ -5,40 +5,49 @@ extension ProviderID {
     public static let codex = ProviderID(rawValue: "codex")
 }
 
-/// SPEC §8.5. No login, shell or vendor requests.
+/// SPEC §8.5: limits from `codex app-server` and the session files, activity from the session files. The app itself reads
+/// no login and contacts no vendor service.
 public struct CodexProvider: UsageProvider {
     public let descriptor = ProviderDescriptor(
         id: .codex, displayName: "Codex", symbolName: "terminal", heatmapHue: .blue,
-        capabilities: [.limits, .activity], tokenCategories: [.input, .output, .cacheRead], limitsPolicy: nil,
-        limitsStaleAfter: .seconds(1800),
-        toolText: title)
-    private let sessions: URL
-    private let searchPath: String
-    private let source: RolloutSource
-    public var limits: (any LimitsSource)? { source }
-    public var activity: (any ActivitySource)? { source }
+        capabilities: [.limits, .activity], tokenCategories: [.input, .output, .cacheRead],
+        limitsPolicy: SchedulePolicy(
+            defaultInterval: .seconds(5 * 60), minimumInterval: .seconds(60), maximumInterval: .seconds(60 * 60),
+            staleAfter: .seconds(30 * 60), manualFloor: .seconds(30), needsNetwork: true),
+        limitsWithoutTool: true, toolText: title)
+    private let codex: ToolExecutable
+    private let home: CodexHome
+    private let checks: CodexLimits
+    private let files: RolloutSource
+    public var limits: (any LimitsSource)? { checks }
+    public var activity: (any ActivitySource)? { files }
+    public var tool: ToolExecutable? { codex }
 
-    /// `calendar` defines the local day of activity.
+    /// `override` reads the `provider.codex.pathOverride` setting. `codexHome` is the app's own `CODEX_HOME`. `calendar`
+    /// defines the local day of activity.
     public init(
-        fileEvents: any FileEvents, fileReader: any FileReading, paths: AppPaths, time: any TimeSource,
-        calendar: Calendar = .autoupdatingCurrent, home: URL? = nil, searchPath: String? = nil
+        runner: any ProcessRunning, fileEvents: any FileEvents, fileReader: any FileReading, paths: AppPaths,
+        home: URL, shell: URL, time: any TimeSource, calendar: Calendar = .autoupdatingCurrent, codexHome: URL?,
+        override: @escaping @Sendable () -> URL? = { nil }
     ) {
-        let environment = ProcessInfo.processInfo.environment
-        let custom = environment["CODEX_HOME"].flatMap { $0.hasPrefix("/") ? URL(filePath: $0) : nil }
-        let base = home ?? custom ?? URL.homeDirectory.appending(path: ".codex")
-        sessions = base.standardizedFileURL.appending(path: "sessions", directoryHint: .isDirectory)
-        source = RolloutSource(
-            sessions: sessions, fileEvents: fileEvents, fileReader: fileReader, paths: paths, time: time,
+        codex = ToolExecutable(name: "codex", runner: runner, home: home, shell: shell, override: override)
+        self.home = CodexHome(inherited: codexHome, runner: runner, home: home, shell: shell)
+        files = RolloutSource(
+            home: self.home, fileEvents: fileEvents, fileReader: fileReader, paths: paths, time: time,
             calendar: calendar)
-        self.searchPath = searchPath ?? (environment["PATH"] ?? "") + ":/opt/homebrew/bin:/usr/local/bin"
+        checks = CodexLimits(codex: codex, home: self.home, files: files, paths: paths)
     }
 
+    /// Readable session files are enough (SPEC §8.5.2). Never `notSignedIn`: only a check can tell.
     public func detectAvailability() async -> ProviderAvailability {
-        let installed = searchPath.split(separator: ":").contains {
-            $0.hasPrefix("/") && FileManager.default.isExecutableFile(atPath: "\($0)/codex")
-        }
-        let readable = (try? sessions.resourceValues(forKeys: [.isDirectoryKey, .isReadableKey]))
-        return installed || (readable?.isDirectory == true && readable?.isReadable == true)
+        if let found = await codex.located() { return .available(version: found.version) }
+        let readable = try? await home.sessions.resourceValues(forKeys: [.isDirectoryKey, .isReadableKey])
+        return readable?.isDirectory == true && readable?.isReadable == true
             ? .available(version: "") : .notInstalled
+    }
+
+    /// FR-36.
+    public func diagnostics() async -> [String] {
+        await codex.diagnostics() + ["Last limits check: \(await checks.lastCheck)"]
     }
 }

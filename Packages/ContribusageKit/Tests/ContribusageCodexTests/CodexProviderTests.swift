@@ -13,10 +13,13 @@ struct Rollouts {
     var calendar = Calendar.current
     var sessions: URL { home.appending(path: "sessions") }
 
-    var provider: CodexProvider {
+    var provider: CodexProvider { provider(.codex(installed: false)) }
+
+    /// `inherited` is the app's own `CODEX_HOME`.
+    func provider(_ runner: FakeProcessRunner, inherited: Bool = true) -> CodexProvider {
         CodexProvider(
-            fileEvents: events, fileReader: reader, paths: paths, time: time, calendar: calendar, home: home,
-            searchPath: "")
+            runner: runner, fileEvents: events, fileReader: reader, paths: paths, home: home,
+            shell: URL(filePath: "/bin/zsh"), time: time, calendar: calendar, codexHome: inherited ? home : nil)
     }
     func remove() {
         try? FileManager.default.removeItem(at: home)
@@ -35,7 +38,6 @@ struct Rollouts {
         return
     }
     #expect(provider.descriptor.id.rawValue == "codex")
-    #expect(provider.descriptor.limitsPolicy == nil)
 }
 
 extension Rollouts {
@@ -116,13 +118,20 @@ extension Rollouts {
     #expect(await iterator.next()?.windows.map(\.kind) == [.session, .weekly])
 }
 
-/// SPEC §16.4 for both consumers of the shared reader.
-@Test func conformsWithoutPolling() async throws {
+/// SPEC §16.4 for the limits check and both consumers of the shared reader.
+@Test func conforms() async throws {
     let tree = Rollouts()
     defer { tree.remove() }
     try tree.write(tree.fixture("plus"))
     await ProviderConformance.check(
-        tree.provider, fileEvents: tree.events, fileReader: tree.reader,
+        tree.provider(.codex()),
+        neverFinishing: tree.provider(
+            .codex { _ in
+                try await Task.sleep(for: .seconds(3600))
+                throw SourceError.timedOut
+            }),
+        failing: tree.provider(.codex { _ in throw SourceError.timedOut }), fileEvents: tree.events,
+        fileReader: tree.reader,
         readRoots: [tree.sessions, tree.paths.providerFolder(.codex)])
 }
 
