@@ -132,6 +132,16 @@
     "@%@" : {
       "shouldTranslate" : false
     },
+    "A menu bar item per provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Eintrag in der Menüleiste pro Anbieter"
+          }
+        }
+      }
+    },
     "AI coding tool usage and GitHub contributions in the menu bar." : {
       "localizations" : {
         "de" : {
@@ -188,6 +198,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktivität"
+          }
+        }
+      }
+    },
+    "Add today's GitHub contributions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heutige GitHub-Beiträge anhängen"
           }
         }
       }
@@ -352,12 +372,12 @@
         }
       }
     },
-    "Color" : {
+    "Colors" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Farbe"
+            "value" : "Farben"
           }
         }
       }
@@ -468,26 +488,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token auf GitHub erstellen …"
-          }
-        }
-      }
-    },
-    "Current session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuelle Sitzung"
-          }
-        }
-      }
-    },
-    "Current session and GitHub" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktuelle Sitzung und GitHub"
           }
         }
       }
@@ -622,26 +622,6 @@
         }
       }
     },
-    "Every provider in one icon" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeder Anbieter in einem Symbol"
-          }
-        }
-      }
-    },
-    "Every provider's session" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sitzung jedes Anbieters"
-          }
-        }
-      }
-    },
     "Exited with code %d" : {
       "localizations" : {
         "de" : {
@@ -675,16 +655,6 @@
     "GitHub" : {
       "shouldTranslate" : false
     },
-    "GitHub contributions today" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub-Beiträge heute"
-          }
-        }
-      }
-    },
     "Heatmap" : {
       "localizations" : {
         "de" : {
@@ -715,12 +685,12 @@
         }
       }
     },
-    "Highest limit" : {
+    "Highest" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Höchstes Limit"
+            "value" : "Höchstes"
           }
         }
       }
@@ -731,6 +701,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verlauf und Caches"
+          }
+        }
+      }
+    },
+    "Icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
           }
         }
       }
@@ -795,16 +775,6 @@
         }
       }
     },
-    "Items" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Symbole in der Menüleiste"
-          }
-        }
-      }
-    },
     "Its usage history cannot be restored." : {
       "localizations" : {
         "de" : {
@@ -831,6 +801,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beim Anmelden öffnen"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufbau"
           }
         }
       }
@@ -911,6 +891,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menüleiste"
+          }
+        }
+      }
+    },
+    "Menu bar color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbe in der Menüleiste"
           }
         }
       }
@@ -1045,6 +1035,16 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
     "Off: turn it on in Providers." : {
       "localizations" : {
         "de" : {
@@ -1085,22 +1085,22 @@
         }
       }
     },
-    "One" : {
+    "One icon, a value per provider" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eins"
+            "value" : "Ein Symbol, ein Wert pro Anbieter"
           }
         }
       }
     },
-    "One per provider" : {
+    "One provider" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eins pro Anbieter"
+            "value" : "Ein Anbieter"
           }
         }
       }
@@ -1335,12 +1335,42 @@
         }
       }
     },
+    "Separate items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennte Einträge"
+          }
+        }
+      }
+    },
     "Server error %lld" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Serverfehler %lld"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung"
+          }
+        }
+      }
+    },
+    "Session, week or highest limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung, Woche oder höchstes Limit"
           }
         }
       }
@@ -1365,12 +1395,12 @@
         }
       }
     },
-    "Show" : {
+    "Shared icon" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anzeigen"
+            "value" : "Gemeinsames Symbol"
           }
         }
       }
@@ -1381,6 +1411,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rohausgabe anzeigen"
+          }
+        }
+      }
+    },
+    "Shown before a provider's value while more than one provider is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steht vor dem Wert eines Anbieters, solange mehr als ein Anbieter eingeschaltet ist."
+          }
+        }
+      }
+    },
+    "Shows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt"
+          }
+        }
+      }
+    },
+    "Side by side" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nebeneinander"
           }
         }
       }
@@ -1431,16 +1491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Status"
-          }
-        }
-      }
-    },
-    "Style" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stil"
           }
         }
       }
@@ -1551,6 +1601,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Today's contributions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heutige Beiträge"
           }
         }
       }
@@ -1735,12 +1795,12 @@
         }
       }
     },
-    "Weekly limit" : {
+    "Week" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wöchentliches Limit"
+            "value" : "Woche"
           }
         }
       }
@@ -1830,6 +1890,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gerade aktualisiert"
+          }
+        }
+      }
+    },
+    "Each provider with its own icon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Anbieter mit eigenem Symbol"
           }
         }
       }

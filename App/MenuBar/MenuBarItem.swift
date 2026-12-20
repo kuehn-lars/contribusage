@@ -26,10 +26,12 @@ struct MenuBarItem: View {
 }
 
 extension AppState {
-    /// The item in `slot` as drawn; without a slot, every item side by side, for the previews in Settings, whose `style`
-    /// overrides the saved one.
-    func menuBarImage(at now: Date, style: MenuBarStyle? = nil, slot: Int? = nil) -> NSImage {
-        let labels = menuBarLabels(at: now)
+    /// The item in `slot` as drawn; without a slot, every item side by side, for the previews in Settings, whose
+    /// `style`, `mode` and `items` override the saved ones.
+    func menuBarImage(
+        at now: Date, style: MenuBarStyle? = nil, mode: MenuBarMode? = nil, items: MenuBarItems? = nil, slot: Int? = nil
+    ) -> NSImage {
+        let labels = menuBarLabels(at: now, mode: mode, items: items)
         guard let slot else { return MenuBarArt.joined(labels.map { menuBarImage(at: now, label: $0, style: style) }) }
         return labels.indices.contains(slot) ? menuBarImage(at: now, label: labels[slot], style: style) : NSImage()
     }
@@ -67,7 +69,8 @@ extension AppState {
                 part, style: style, color: menuBarTintColor(for: part.source, meter: part.meter),
                 companionColor: part.companionSource.flatMap {
                     menuBarTintColor(for: $0, meter: part.companion)
-                }, heatmap: layers, logos: logos, showsTitle: label.others.isEmpty || logos == .hidden)
+                }, heatmap: layers, logos: logos,
+                showsTitle: part.companionSource == nil && (label.others.isEmpty || logos == .hidden))
         }
         return MenuBarArt.joined(parts)
     }
@@ -99,9 +102,10 @@ extension AppState {
 
 extension MenuBarLabel {
     /// FR-51: side by side, the shared heatmap would repeat its layers in every part, so each part draws its own.
-    /// `allInOne` is one rings glyph: the first provider outside, the second inside.
+    /// `allInOne` is one shared glyph: the prompt with a code line per provider, the rings (first outside, second
+    /// inside), or the values alone; every other style draws the rings.
     func partStyle(_ style: MenuBarStyle) -> MenuBarStyle {
-        if companionSource != nil { return .rings }
+        if companionSource != nil { return [.prompt, .rings, .text].contains(style) ? style : .rings }
         return style == .sharedHeatmap && !others.isEmpty ? .heatmap : style
     }
 }

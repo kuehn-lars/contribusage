@@ -47,6 +47,55 @@ public enum MenuBarItems: String, Sendable, CaseIterable {
     case one, perProvider
 }
 
+/// FR-12: how the menu bar builder in Settings groups the sources. Read from `menuBarMode` and `menuBarItems` and
+/// written back to them, never saved itself.
+public enum MenuBarLayout: String, Sendable, CaseIterable {
+    /// One provider (or the highest window), optionally with GitHub.
+    case single
+    /// `eachProvider`: every provider with its own glyph and logo.
+    case sideBySide
+    /// `allInOne`: one shared glyph for two providers.
+    case combined
+    /// `MenuBarItems.perProvider`: an item for each provider.
+    case separate
+    /// `githubToday`.
+    case github
+
+    public init(mode: MenuBarMode, items: MenuBarItems) {
+        switch mode {
+        case .eachProvider: self = .sideBySide
+        case .allInOne: self = .combined
+        case .githubToday: self = .github
+        default: self = items == .perProvider ? .separate : .single
+        }
+    }
+
+    /// What this layout saves when chosen while `mode` is saved: `mode`'s value where the layout can show it.
+    public func settings(from mode: MenuBarMode) -> (mode: MenuBarMode, items: MenuBarItems) {
+        let value = [.primary, .weekly, .highest, .iconOnly, .primaryAndGitHub].contains(mode) ? mode : .primary
+        switch self {
+        case .single: return (value, .one)
+        case .sideBySide: return (.eachProvider, .one)
+        case .combined: return (.allInOne, .one)
+        case .separate: return ([.weekly, .iconOnly].contains(value) ? value : .primary, .perProvider)
+        case .github: return (.githubToday, .one)
+        }
+    }
+
+    /// The layouts whose sources are on: `modes` are `MenuBarMode.offered`, `providers` the enabled providers with
+    /// limits. `single` stays as the icon only label with every source off.
+    public static func offered(modes: [MenuBarMode], providers: Int) -> [Self] {
+        let layouts = allCases.filter { layout in
+            switch layout {
+            case .single: modes.contains(.primary)
+            case .sideBySide, .combined, .separate: providers > 1
+            case .github: modes.contains(.githubToday)
+            }
+        }
+        return layouts.isEmpty ? [.single] : layouts
+    }
+}
+
 /// FR-51: the label's color; saved under `menuBarTint`, a custom color as hex under `menuBarColor`.
 public enum MenuBarTint: String, Sendable, CaseIterable {
     case provider, usage, accent, monochrome, custom

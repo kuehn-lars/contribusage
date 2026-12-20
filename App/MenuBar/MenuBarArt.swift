@@ -70,7 +70,20 @@ enum MenuBarArt {
             let value = NSMutableAttributedString(attributedString: attributed)
             value.addAttribute(
                 .foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: value.length))
-            if color != nil && (style == .text || isHeatmap && (limit ?? 0) >= 0.9) {
+            if label.companionSource != nil, color != nil {
+                // `allInOne`: no logo tells the values apart, so each takes its provider's tint.
+                let values = (label.text as NSString).components(separatedBy: " · ")
+                let start = (text as NSString).length
+                let second = start + (values[0] as NSString).length + 3
+                value.addAttribute(
+                    .foregroundColor, value: paint(label.meter, color, stale: label.isStale),
+                    range: NSRange(location: start, length: (values[0] as NSString).length))
+                if values.count > 1 {
+                    value.addAttribute(
+                        .foregroundColor, value: paint(label.companion, companionColor, stale: label.isStale),
+                        range: NSRange(location: second, length: (values[1] as NSString).length))
+                }
+            } else if color != nil && (style == .text || isHeatmap && (limit ?? 0) >= 0.9) {
                 let range = NSRange(location: (text as NSString).length, length: (label.text as NSString).length)
                 value.addAttribute(
                     .foregroundColor, value: paint(limit, color, stale: label.isStale), range: range)
@@ -128,7 +141,15 @@ enum MenuBarArt {
                 let lines = [(6.7, 9.0), (3.7, 12.0), (3.7, 7.5)].enumerated().map { row, line in
                     (x: x + line.0, y: mid + 5.5 - CGFloat(row) * 5.5, length: CGFloat(line.1))
                 }
-                bars(lines, filled: meter, fill: fill, width: 2.2)
+                guard let companion = label.companion, label.companionSource != nil else {
+                    return bars(lines, filled: meter, fill: fill, width: 2.2)
+                }
+                // `allInOne`: a code line per provider, the last one a neutral track.
+                bars([lines[0]], filled: meter, fill: fill, width: 2.2)
+                bars(
+                    [lines[1]], filled: companion, fill: paint(companion, companionColor, stale: label.isStale),
+                    width: 2.2)
+                bars([lines[2]], filled: 0, fill: fill, width: 2.2)
             }
         case .rings:
             return Glyph(width: 15) { x, fill in

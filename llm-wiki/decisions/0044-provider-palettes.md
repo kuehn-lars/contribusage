@@ -29,6 +29,8 @@ A new mode `eachProvider` draws every enabled provider's session side by side, e
 - 70 % orange and 90 % red still override the provider color in the bars (§11.4), except in `monochrome`, where the percentage text alone carries the warning.
 - In `monochrome`, Combined heatmap stripes differ only by position, not by color.
 - The menu bar's `monochrome` tint also draws the logos in the text color. A monochrome logo uses its shape only as a mask, so no color shows through the translucent `labelColor`.
+- The settings were first a row of pickers in the General tab, with style tiles that clipped side-by-side previews. The maintainer asked for a builder, so the menu bar got its own tab: a live preview, then Layout, value, Icon, Logos and Colors, each step offering only what applies. `MenuBarLayout` in the core maps the layout cards to `menuBarMode` and `menuBarItems`, so no new setting is saved.
+- The shared icon is one glyph without logos: the prompt mark draws a code line per provider, the rings one ring per provider, and every value takes its provider's tint.
 - `allInOne` and the second item stop at two providers (`ponytail:` notes): a third provider needs a third ring and a third `MenuBarExtra` scene, since scenes cannot loop over providers.
 - In SwiftUI, `renderingMode(nil)` draws an asset in its original colors, so the Codex template turned black in dark mode. `icon(_:)` applies `.template` only for `monochrome` and otherwise leaves the asset's intent alone.
 - `joined` draws the parts inside its own drawing handler, so each part has `cacheMode = .never` and follows a change of appearance.

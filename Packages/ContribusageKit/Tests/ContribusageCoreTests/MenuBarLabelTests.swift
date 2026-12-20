@@ -186,3 +186,30 @@ private func label(
     #expect(weekly.companion == nil)
     #expect(label(.highest, providers).source == .provider(b))
 }
+
+/// FR-12: the menu bar builder's layouts read and write `menuBarMode` and `menuBarItems`.
+@Test func layoutsMapToModesAndItems() {
+    #expect(MenuBarLayout(mode: .weekly, items: .one) == .single)
+    #expect(MenuBarLayout(mode: .weekly, items: .perProvider) == .separate)
+    #expect(MenuBarLayout(mode: .eachProvider, items: .perProvider) == .sideBySide)
+    #expect(MenuBarLayout(mode: .allInOne, items: .one) == .combined)
+    #expect(MenuBarLayout(mode: .githubToday, items: .perProvider) == .github)
+    // A layout keeps the value it shares with the mode it leaves, and drops what it cannot show.
+    #expect(MenuBarLayout.single.settings(from: .weekly) == (.weekly, .one))
+    #expect(MenuBarLayout.single.settings(from: .allInOne) == (.primary, .one))
+    #expect(MenuBarLayout.separate.settings(from: .highest) == (.primary, .perProvider))
+    #expect(MenuBarLayout.separate.settings(from: .iconOnly) == (.iconOnly, .perProvider))
+    #expect(MenuBarLayout.combined.settings(from: .weekly) == (.allInOne, .one))
+    #expect(MenuBarLayout.github.settings(from: .primary) == (.githubToday, .one))
+}
+
+/// Only layouts whose sources are on are offered; with every source off the one left is `single` (`iconOnly`).
+@Test func onlyLayoutsOfSourcesThatAreOnAreOffered() {
+    let all = MenuBarMode.offered(providers: true, github: true)
+    #expect(MenuBarLayout.offered(modes: all, providers: 2) == MenuBarLayout.allCases)
+    #expect(MenuBarLayout.offered(modes: all, providers: 1) == [.single, .github])
+    #expect(
+        MenuBarLayout.offered(modes: MenuBarMode.offered(providers: false, github: true), providers: 0) == [.github])
+    #expect(
+        MenuBarLayout.offered(modes: MenuBarMode.offered(providers: false, github: false), providers: 0) == [.single])
+}

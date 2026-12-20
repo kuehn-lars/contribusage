@@ -152,7 +152,7 @@ import Observation
     }
 
     /// SPEC §11.1; hiding a section changes nothing here (FR-46).
-    func menuBarLabel(at now: Date) -> MenuBarLabel {
+    func menuBarLabel(at now: Date, mode: MenuBarMode? = nil) -> MenuBarLabel {
         let github = github.snapshot.map {
             let meters = ContributionStats.menuBarMeters(days: $0.value.calendar.days, now: now, calendar: .current)
             return (
@@ -161,16 +161,18 @@ import Observation
             )
         }
         return MenuBarLabel(
-            mode: resolvedMenuBarMode, provider: shownMenuBarProvider,
+            mode: mode ?? resolvedMenuBarMode, provider: shownMenuBarProvider,
             providers: menuBarProviders.map { ($0.descriptor, $0.limits?.snapshot) }, github: github, at: now)
     }
 
     /// FR-12: the labels of the menu bar items, one per enabled provider with `perProvider` (each in its own provider's
     /// session, weekly or icon only), else the one label.
-    func menuBarLabels(at now: Date) -> [MenuBarLabel] {
-        let mode = resolvedMenuBarMode
-        guard menuBarItems == .perProvider, mode.usesProviders || mode == .iconOnly, menuBarProviders.count > 1 else {
-            return [menuBarLabel(at: now)]
+    func menuBarLabels(at now: Date, mode: MenuBarMode? = nil, items: MenuBarItems? = nil) -> [MenuBarLabel] {
+        let mode = mode ?? resolvedMenuBarMode
+        guard (items ?? menuBarItems) == .perProvider, mode.usesProviders || mode == .iconOnly,
+            menuBarProviders.count > 1
+        else {
+            return [menuBarLabel(at: now, mode: mode)]
         }
         return menuBarProviders.map { group in
             var label = MenuBarLabel(
