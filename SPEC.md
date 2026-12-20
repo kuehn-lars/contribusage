@@ -691,7 +691,7 @@ OpenAI's terms restrict programmatic extraction of data or output from its servi
 | App Server `account/read` | As above | Not used: its result is personal. |
 | Hooks and `codex exec --json` | Official interfaces | Hooks require user configuration and supply no equivalent usage stream in the surveyed schema. Exec starts a turn. |
 
-The reader skips records larger than 1 MiB and bounds each pass by file size at open. 
+The reader skips records larger than 1 MiB and bounds each pass by file size at open.
 Read only declared rollout roots, reject traversal outside them and skip unrelated files and symlinks. Use an allowlist of fields for limits, activity and diagnostics. Do not retain, log, display or include raw JSONL in diagnostics, even on a parse failure. [Codex App Server protocol](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), [OpenAI usage guide](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 #### 8.5.3 Parsing and mapping
