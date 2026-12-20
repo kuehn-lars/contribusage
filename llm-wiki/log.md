@@ -483,3 +483,6 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-19] chore | Version 1.1
 - Version 1.1 (2) with Codex, plans, logos and the new icon. Merging to `main` publishes the release ([[decisions/0014-build-and-ci-foundation]]).
+
+## [2026-12-20] spec | Codex limits check
+- [[decisions/0043-codex-limit-checks]] and SPEC §8.5.7: Codex's limits are checked through its app server, the newest of check and session file wins. Tasks T-7.4 to T-7.6. [[research/r-9-codex-check-cost]] holds the measurements.

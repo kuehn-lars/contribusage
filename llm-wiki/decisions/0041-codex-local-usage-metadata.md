@@ -1,13 +1,13 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-041]
 tags: [provider, codex, privacy]
 ---
 # ADR-041: Codex usage from local rollout metadata
 
-- **Decided:** 2026-12-19 · **Spec:** SPEC §2.4, §8.5, §17.8 · **Supersedes:** —
+- **Decided:** 2026-12-19 · **Spec:** SPEC §2.4, §8.5, §17.8 · **Supersedes:** — · **Amended by:** [[decisions/0043-codex-limit-checks]] (limits, shell lookup)
 
 ## Context
 
