@@ -26,7 +26,7 @@ enum ProviderRegistration {
         #endif
     }
 
-    private static func pathOverride(of id: ProviderID) -> URL? {
+    private nonisolated static func pathOverride(of id: ProviderID) -> URL? {
         UserDefaults.standard.string(forKey: "provider.\(id.rawValue).pathOverride").map { URL(filePath: $0) }
     }
 }
