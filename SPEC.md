@@ -1767,9 +1767,9 @@ Tracking issue [#55](https://github.com/kuehn-lars/contribusage/issues/55).
 
 Limits checks, tracking issue [#62](https://github.com/kuehn-lars/contribusage/issues/62):
 
-- [ ] **T-7.4** Move the locator and its cache to the core for both providers; let a process request carry input and end at its reply. *(FR-6, FR-7, §8.5.2)* Accept: the locator tests pass for both names, and a live test shows a tool that answers only while its input is open.
-- [ ] **T-7.5** The Codex limits check, the home from the login shell, and the newest reading winning in the coordinator. *(§8.5.4, §8.5.5, §8.5.7, section 12, ADR-043)* Depends: T-7.4. Accept: every row of the §8.5.7 table is tested through the provider, and the account ID appears in no report, error or diagnostics line.
-- [ ] **T-7.6** Codex's rows in Settings, shared with Claude Code; README. *(11.6, NFR-8 to NFR-10)* Depends: T-7.5.
+- [x] **T-7.4** Move the locator and its cache to the core for both providers; let a process request carry input and end at its reply. *(FR-6, FR-7, §8.5.2)* Accept: the locator tests pass for both names, and a live test shows a tool that answers only while its input is open.
+- [x] **T-7.5** The Codex limits check, the home from the login shell, and the newest reading winning in the coordinator. *(§8.5.4, §8.5.5, §8.5.7, section 12, ADR-043)* Depends: T-7.4. Accept: every row of the §8.5.7 table is tested through the provider, and the account ID appears in no report, error or diagnostics line.
+- [x] **T-7.6** Codex's rows in Settings, shared with Claude Code; README. *(11.6, NFR-8 to NFR-10)* Depends: T-7.5.
 
 ---
 

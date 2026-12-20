@@ -486,3 +486,7 @@ Append-only record of what changed in the project, newest last. Entry format: `#
 
 ## [2026-12-20] spec | Codex limits check
 - [[decisions/0043-codex-limit-checks]] and SPEC §8.5.7: Codex's limits are checked through its app server, the newest of check and session file wins. Tasks T-7.4 to T-7.6. [[research/r-9-codex-check-cost]] holds the measurements.
+
+## [2026-12-20] feat | Codex limits check and settings
+- [[modules/codex]] checks limits through `codex app-server`, 5 min by default, and finds `codex` and `CODEX_HOME` through the login shell. Settings shows the same rows as for Claude Code.
+- [[modules/core]]: `ToolLocator` and `ToolExecutable` replace `ClaudeLocator`, `ProcessRequest` can carry input, and one record takes polls and pushes, the newest winning.
