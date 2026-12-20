@@ -6,7 +6,7 @@ aliases: [ADR-044]
 tags: [menu-bar, ui, design]
 tracks: [App/MenuBar/MenuBarArt.swift, App/MenuBar/MenuBarItem.swift, App/Popover/SectionStateView.swift, App/Resources/Logos.xcassets, Packages/ContribusageKit/Sources/ContribusageCore/Models/MenuBarLabel.swift]
 ---
-# ADR-044: Two providers side by side, in a brand or a system palette
+# ADR-044: Two providers side by side, with a palette and a logo style to pick
 
 - **Decided:** 2026-12-20 · **Spec:** FR-12, FR-51, SPEC §7.7, §11.1, §11.4 · **Supersedes:** §11.4's accent color for normal bars; §7.7's symbol for `highest` only
 
@@ -22,10 +22,13 @@ With Claude Code and Codex both on, the menu bar showed one provider's value at 
 | `brand` and `system` palettes | The maintainer picked both from three rendered drafts (brand, system hues, logo chips) | One more setting |
 
 ## Decision
-A new mode `eachProvider` draws every enabled provider's session side by side, each with its logo. Once more than one provider is on, every provider label shows its logo. A palette setting, `providerColors`, gives each provider a color everywhere it appears: the label's tint, the limits bars, the 7-day chart and the heatmap. With `brand` (the default) each tool gets its own color set in `Logos.xcassets` and the Claude spark keeps its color. The Codex mark always follows the text color, as OpenAI asks. With `system` the colors are the heatmap hues and every logo follows the text color. The chips draft was dropped: it was the loudest, and it recolored the Codex mark.
+A new mode `eachProvider` draws every enabled provider's session side by side, each with its logo. Once more than one provider is on, every provider label shows its logo. A palette setting, `providerColors`, gives each source a color everywhere it appears: the label's tint, the limits bars, the 7-day chart and the heatmap. With `brand` (the default) each tool gets its own color set in `Logos.xcassets`. With `system` the colors are the heatmap hues. With `monochrome` every source, GitHub included, is in the text color and no orange or red is shown, for a fully black and white app. The logos are a setting of their own, `providerLogos`: `color` (the default, as the vendors draw them; the Codex mark always follows the text color, as OpenAI asks), `monochrome`, or `symbols`, the neutral SF Symbols. Palette, logo style, menu bar style and tint combine freely, so each user picks the look they want. The chips draft was dropped: it was the loudest, and it recolored the Codex mark.
 
 ## Consequences
 - A provider without an `<id>-brand` color set falls back to its `heatmapHue`, so a new provider needs no color to work.
-- 70 % orange and 90 % red still override the provider color in the bars (§11.4).
+- 70 % orange and 90 % red still override the provider color in the bars (§11.4), except in `monochrome`, where the percentage text alone carries the warning.
+- In `monochrome`, Combined heatmap stripes differ only by position, not by color.
+- The menu bar's `monochrome` tint also draws the logos in the text color. A monochrome logo uses its shape only as a mask, so no color shows through the translucent `labelColor`.
+- `joined` draws the parts inside its own drawing handler, so each part has `cacheMode = .never` and follows a change of appearance.
 - Side by side, the text style drops the names and `sharedHeatmap` draws each provider's own layer. Each part falls back within its own windows, so another provider's value never appears under a logo.
 - The brand colors stay away from GitHub green and the red warning ([[decisions/0032-shared-heatmap]]). A vendor's objection removes its color set along with its logo.

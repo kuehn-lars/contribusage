@@ -65,13 +65,13 @@
 <h3 align="center">At home in the menu bar</h3>
 
 <p align="center">
-  Seven styles, in brand colors, system colors or monochrome. Show the session, the week, whichever limit is highest, or every provider side by side.
+  Seven styles, every provider side by side with its logo. Pick brand colors, system colors or black and white, and logos in color, in black and white or as plain symbols.
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/menu-bar-dark.png">
-    <img src="docs/assets/menu-bar.png" alt="The seven menu bar styles: prompt, rings, ring, line, heatmap, shared heatmap and text" width="100%">
+    <img src="docs/assets/menu-bar.png" alt="Claude Code at 23 percent and Codex at 41 percent side by side, each with its logo, in the prompt, rings, ring, line, heatmap and text styles in brand colors; below, the prompt style in system colors, in black and white, and with plain symbols instead of logos" width="100%">
   </picture>
 </p>
 

@@ -13,7 +13,7 @@ struct ProviderGroup: View {
             SectionHeader(
                 title: group.title,
                 spokenTitle: group.plan.map { String(localized: "\(descriptor.displayName), \($0) plan") },
-                icon: descriptor.icon(appState.providerColors),
+                icon: descriptor.icon(appState.providerLogos),
                 fetchedAt: group.limits?.snapshot?.fetchedAt)
             ForEach(appState.layout.shownSections(of: group.id), id: \.self) { section in
                 switch section {
@@ -76,7 +76,9 @@ struct LimitsSection: View {
 
     /// SPEC §11.4.
     private func color(_ percent: Double) -> Color {
-        percent >= 90 ? .red : percent >= 70 ? .orange : descriptor.color(appState.providerColors)
+        let palette = appState.providerColors
+        return palette == .monochrome || percent < 70
+            ? descriptor.color(palette) : percent >= 90 ? .red : .orange
     }
 
     /// SPEC §11.7: "Claude Code, Current session, 23 percent used, resets in 2 hours 10 minutes".

@@ -194,7 +194,8 @@ extension AppState {
                 values: Dictionary(uniqueKeysWithValues: contributions.map { ($0.date, $0.count) }),
                 levels: Dictionary(uniqueKeysWithValues: contributions.map { ($0.date, $0.level.rawValue) }))
             let stale = github.snapshot?.isStale(at: now, after: GitHubReport.policy.staleAfter) ?? false
-            return ShownLayer(layer: layer, color: .green, dimmed: stale || github.isFailed)
+            return ShownLayer(
+                layer: layer, color: Color(nsColor: providerColors.gitHub), dimmed: stale || github.isFailed)
         case .provider(let id):
             let group = group(id)
             let reported = group.activity?.snapshot?.value.days ?? []  // oldest first

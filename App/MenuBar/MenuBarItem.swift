@@ -45,7 +45,7 @@ extension AppState {
             // Side by side the logos name the providers, so the text style drops the names.
             return MenuBarArt.image(
                 part, style: style, color: menuBarTintColor(for: part), heatmap: layers,
-                keepsLogoColor: providerColors == .brand && menuBarTint != .monochrome,
+                logos: menuBarTint == .monochrome && providerLogos == .color ? .monochrome : providerLogos,
                 showsTitle: label.others.isEmpty)
         }
         return MenuBarArt.joined(parts)
@@ -67,10 +67,12 @@ extension AppState {
         switch menuBarTint {
         case .monochrome: nil
         case .accent: .controlAccentColor
-        case .usage: label.source != .github && (label.meter ?? 0) >= 0.7 ? .systemOrange : .controlAccentColor
+        case .usage:
+            label.source != .github && (label.meter ?? 0) >= 0.7
+                ? .systemOrange : label.source?.hue(in: self) ?? .controlAccentColor
         case .custom: NSColor(hex: menuBarColor)
-        case .provider:
-            label.source?.hue(in: self) ?? .controlAccentColor
+        // A monochrome palette leaves the label black and white, without the warning red.
+        case .provider: providerColors == .monochrome ? nil : label.source?.hue(in: self) ?? .controlAccentColor
         }
     }
 }
@@ -87,7 +89,7 @@ extension BlockID {
     fileprivate func hue(in appState: AppState) -> NSColor? {
         switch self {
         case .provider(let id): appState.group(id).descriptor.nsColor(appState.providerColors)
-        case .github: .systemGreen
+        case .github: appState.providerColors.gitHub
         case .heatmap: nil
         }
     }

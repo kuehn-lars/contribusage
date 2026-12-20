@@ -18,12 +18,11 @@ enum MenuBarArt {
         var color: NSColor?
     }
 
-    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order. `keepsLogoColor` draws a
-    /// logo that is not a template in its own colors (FR-51 `brand`); `showsTitle` names the source in the text style.
+    /// `color` is the tint, `nil` for monochrome; `heatmap` holds the layers in block order. `logos` draws the badge
+    /// (FR-51); `showsTitle` names the source in the text style.
     static func image(
         _ label: MenuBarLabel, style: MenuBarStyle, color: NSColor?, heatmap: [Layer] = [],
-        keepsLogoColor: Bool = false,
-        showsTitle: Bool = true
+        logos: ProviderLogoStyle = .monochrome, showsTitle: Bool = true
     ) -> NSImage {
         let glyph = glyph(style, label, color, heatmap)
         let text = style == .text && showsTitle ? label.title + (label.text.isEmpty ? "" : " ") : ""
@@ -31,13 +30,15 @@ enum MenuBarArt {
         if style != .ring {
             attributed.append(NSAttributedString(string: label.text, attributes: [.font: font, .kern: -0.1]))
         }
-        let logo: NSImage? = if case .provider(let id)? = label.source { NSImage(named: id.rawValue) } else { nil }
+        let logo: NSImage? =
+            if case .provider(let id)? = label.source, logos != .symbols { NSImage(named: id.rawValue) } else { nil }
         let badge = label.badge.flatMap { symbol in
             logo
                 ?? NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
         }
-        let badgeKeepsColor = keepsLogoColor && badge === logo && logo?.isTemplate == false
+        // `badge` is the logo whenever there is one.
+        let badgeKeepsColor = logos == .color && logo?.isTemplate == false
         let badgeWidth = badge.map { $0.size.width + gap } ?? 0
         let textWidth = attributed.length == 0 ? 0 : ceil(attributed.size().width)
         let glyphWidth = glyph.width + (glyph.width > 0 && textWidth > 0 ? gap : 0)
@@ -71,6 +72,8 @@ enum MenuBarArt {
             return true
         }
         image.accessibilityDescription = [label.title, label.text].filter { !$0.isEmpty }.joined(separator: " ")
+        // `joined` draws parts inside its own handler; a cached part would keep the first appearance's colors.
+        image.cacheMode = .never
         return image
     }
 
@@ -244,12 +247,13 @@ extension NSBezierPath {
 }
 
 extension NSImage {
-    /// A symbol drawn in `color`, resolved when drawn.
+    /// A symbol drawn in `color`, resolved when drawn. The image is only the mask, so a colored logo shows nothing of
+    /// its own color through a translucent `labelColor`.
     fileprivate func tinted(_ color: NSColor) -> NSImage {
         NSImage(size: size, flipped: false) { rect in
-            self.draw(in: rect)
             color.set()
-            rect.fill(using: .sourceAtop)
+            rect.fill()
+            self.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1)
             return true
         }
     }

@@ -77,6 +77,12 @@ import Observation
     {
         didSet { UserDefaults.standard.set(providerColors.rawValue, forKey: "providerColors") }
     }
+    /// FR-51: saved under `providerLogos`.
+    var providerLogos =
+        UserDefaults.standard.string(forKey: "providerLogos").flatMap(ProviderLogoStyle.init) ?? .color
+    {
+        didSet { UserDefaults.standard.set(providerLogos.rawValue, forKey: "providerLogos") }
+    }
     /// `nil` in previews, which never open Settings.
     @ObservationIgnored private(set) var registry: ProviderRegistry?
     /// `nil` in previews.

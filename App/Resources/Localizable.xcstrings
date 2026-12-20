@@ -735,6 +735,16 @@
         }
       }
     },
+    "In color" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farbig"
+          }
+        }
+      }
+    },
     "In heatmap" : {
       "localizations" : {
         "de" : {
@@ -841,6 +851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suchen …"
+          }
+        }
+      }
+    },
+    "Logos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logos"
           }
         }
       }
@@ -1371,6 +1391,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stil"
+          }
+        }
+      }
+    },
+    "Symbols" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbole"
           }
         }
       }

@@ -57,6 +57,9 @@ private struct GeneralTab: View {
                 Picker("Palette", selection: Bindable(appState).providerColors) {
                     ForEach(ProviderPalette.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                Picker("Logos", selection: Bindable(appState).providerLogos) {
+                    ForEach(ProviderLogoStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             Section {
                 Toggle("Launch at login", isOn: launchAtLogin)
@@ -201,6 +204,17 @@ extension ProviderPalette {
         switch self {
         case .brand: "Brand"
         case .system: "System"
+        case .monochrome: "Monochrome"
+        }
+    }
+}
+
+extension ProviderLogoStyle {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .color: "In color"
+        case .monochrome: "Monochrome"
+        case .symbols: "Symbols"
         }
     }
 }

@@ -120,19 +120,30 @@ struct ErrorLine: View {
 }
 
 extension ProviderDescriptor {
-    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042); in the
-    /// text color with the `system` colors (FR-51).
-    func icon(_ palette: ProviderPalette) -> Image {
-        NSImage(named: id.rawValue) == nil
-            ? Image(systemName: symbolName) : Image(id.rawValue).renderingMode(palette == .system ? .template : nil)
+    /// The tool's logo from `Logos.xcassets`, named by provider ID, else its neutral symbol (SPEC §2.3, ADR-042), in
+    /// the logo style of FR-51.
+    func icon(_ logos: ProviderLogoStyle) -> Image {
+        NSImage(named: id.rawValue) == nil || logos == .symbols
+            ? Image(systemName: symbolName) : Image(id.rawValue).renderingMode(logos == .monochrome ? .template : nil)
     }
 
-    /// FR-51, SPEC §11.4: the `<id>-brand` color set from `Logos.xcassets` with the `brand` colors, else the heatmap hue.
+    /// FR-51, SPEC §11.4: the `<id>-brand` color set from `Logos.xcassets` with the `brand` colors, else the heatmap hue;
+    /// the text color in `monochrome`.
     func nsColor(_ palette: ProviderPalette) -> NSColor {
-        (palette == .brand ? NSColor(named: id.rawValue + "-brand") : nil) ?? NSColor(heatmapHue.color)
+        switch palette {
+        case .brand: NSColor(named: id.rawValue + "-brand") ?? NSColor(heatmapHue.color)
+        case .system: NSColor(heatmapHue.color)
+        case .monochrome: .labelColor
+        }
     }
 
+    /// `nsColor(_:)` for SwiftUI.
     func color(_ palette: ProviderPalette) -> Color { Color(nsColor: nsColor(palette)) }
+}
+
+extension ProviderPalette {
+    /// GitHub's color: green (SPEC §11.4), the text color in `monochrome`.
+    var gitHub: NSColor { self == .monochrome ? .labelColor : .systemGreen }
 }
 
 /// Symbol, title, an optional subtitle and the age of the section's data (SPEC §11.2).

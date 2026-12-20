@@ -33,7 +33,7 @@ private struct ProviderSection: View {
                 Label {
                     Text(descriptor.displayName)
                 } icon: {
-                    descriptor.icon(appState.providerColors)
+                    descriptor.icon(appState.providerLogos)
                 }
                 Text(availability.map(Self.text) ?? String(localized: "Checking…"))
             }
