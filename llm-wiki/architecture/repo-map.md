@@ -1,7 +1,7 @@
 ---
 type: architecture
 status: active
-updated: 2026-12-19
+updated: 2026-12-20
 tracks: [.github, App, Packages/ContribusageKit/Package.swift, docs, LICENSE]
 tags: [structure]
 ---

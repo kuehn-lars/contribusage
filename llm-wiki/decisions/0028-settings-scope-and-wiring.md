@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-028]
 tags: [settings, scheduling, providers, app]
 tracks: [App/Settings, App/AppState.swift, Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, Packages/ContribusageKit/Sources/ContribusageClaudeCode/ClaudeCodeProvider.swift]
@@ -41,3 +41,5 @@ Interval settings do not reach pushed limits, which are not scheduled ([[decisio
 - Since T-5.20 the refetch after a cache reset matches a kept cycle even when the printed reset time moved by a minute ([[decisions/0038-notification-cycles-and-delivery]]).
 
 - Since T-5.22 the style tiles of the GitHub modes show the GitHub meters as well, through the same `menuBarImage(at:style:)` ([[decisions/0035-drawn-menu-bar-label]]).
+
+Since T-7.6 the executable, override, test and interval rows belong to every provider with a `tool`, Codex included ([[decisions/0043-codex-limit-checks]]).

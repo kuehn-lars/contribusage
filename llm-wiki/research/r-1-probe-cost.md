@@ -1,7 +1,7 @@
 ---
 type: research
 status: answered
-updated: 2026-12-19
+updated: 2026-12-20
 tracks: [Packages/ContribusageKit/Sources/ContribusageClaudeCode/ClaudeCodeProvider.swift]
 tags: [research, claude-code, scheduling, energy]
 ---

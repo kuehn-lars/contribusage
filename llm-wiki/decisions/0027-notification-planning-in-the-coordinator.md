@@ -1,7 +1,7 @@
 ---
 type: decision
 status: accepted
-updated: 2026-12-19
+updated: 2026-12-20
 aliases: [ADR-027]
 tags: [notifications, scheduling, persistence]
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Notifications/NotificationPlanner.swift, Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift]

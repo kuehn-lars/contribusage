@@ -1,7 +1,7 @@
 ---
 type: research
 status: answered
-updated: 2026-12-19
+updated: 2026-12-20
 tracks: [Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/RefreshCoordinator.swift, Packages/ContribusageKit/Sources/ContribusageCore/Scheduling/Schedule.swift, App/AppState.swift, App/Popover/PopoverView.swift]
 tags: [research, performance, energy]
 ---
